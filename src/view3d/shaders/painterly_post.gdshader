@@ -13,11 +13,11 @@ uniform sampler2D nr_tex : hint_normal_roughness_texture, repeat_disable, filter
 
 uniform bool enabled = true;
 uniform int radius : hint_range(1, 6) = 3;
-uniform float paint_mix : hint_range(0.0, 1.0) = 0.9;
+uniform float paint_mix : hint_range(0.0, 1.0) = 0.0;   // Kuwahara : 0 = désactivé (crée des pâtés pixelisés)
 uniform float sharpness = 8.0;
-uniform float stroke_warp : hint_range(0.0, 4.0) = 1.4;   // en pixels
+uniform float stroke_warp : hint_range(0.0, 4.0) = 0.0;   // en pixels
 uniform float edge_strength : hint_range(0.0, 1.0) = 0.8;
-uniform float edge_width : hint_range(0.5, 3.0) = 1.2;
+uniform float edge_width : hint_range(0.5, 3.0) = 1.0;
 uniform float depth_sensitivity = 18.0;
 uniform float normal_sensitivity = 1.4;
 uniform vec4 ink_color : source_color = vec4(0.07, 0.035, 0.08, 1.0);
@@ -26,7 +26,7 @@ uniform vec4 light_tint : source_color = vec4(1.0, 0.93, 0.80, 1.0);
 uniform float tint_strength : hint_range(0.0, 1.0) = 0.35;
 uniform float saturation = 1.18;
 uniform float contrast = 1.06;
-uniform float grain : hint_range(0.0, 0.3) = 0.05;
+uniform float grain : hint_range(0.0, 0.3) = 0.012;
 uniform float vignette : hint_range(0.0, 1.5) = 0.55;
 
 float hash2(vec2 p) {
@@ -73,7 +73,7 @@ void fragment() {
 		}
 		float cnt = float((radius + 1) * (radius + 1));
 		for (int j = 0; j <= 6; j++) {
-			if (j > radius) { break; }
+			if (j > radius || paint_mix <= 0.0) { break; }
 			for (int i = 0; i <= 6; i++) {
 				if (i > radius) { break; }
 				vec3 c0 = texture(screen_tex, base_uv + vec2(-float(i), -float(j)) * px).rgb;
@@ -97,9 +97,10 @@ void fragment() {
 			wsum += w;
 		}
 		vec3 col = mix(src, acc / max(wsum, 1e-4), paint_mix);
+		if (paint_mix <= 0.0) { col = src; }
 
 		// --- 2. Traits d'encre (profondeur + normales), épaisseur irrégulière ---
-		float wob = 0.6 + 0.9 * vnoise2(uv * vec2(140.0, 80.0));
+		float wob = 1.0;
 		vec2 o = px * edge_width * wob;
 		float dc = lin_depth(uv, INV_PROJECTION_MATRIX);
 		float d1 = lin_depth(uv + vec2(o.x, 0.0), INV_PROJECTION_MATRIX);
@@ -110,10 +111,11 @@ void fragment() {
 		vec3 nc = normal_at(uv);
 		float nd = distance(nc, normal_at(uv + vec2(o.x, 0.0))) + distance(nc, normal_at(uv + vec2(0.0, o.y)));
 		float far_fade = 1.0 - smoothstep(60.0, 140.0, dc);
-		float edge = clamp(max(smoothstep(0.15, 0.6, dd * depth_sensitivity * 0.05),
-			smoothstep(0.35, 0.9, nd * normal_sensitivity * 0.5)), 0.0, 1.0) * far_fade;
-		edge *= 0.65 + 0.35 * vnoise2(uv * vec2(300.0, 300.0));
-		col = mix(col, ink_color.rgb * (0.6 + 0.4 * col), edge * edge_strength);
+		float edge = clamp(max(smoothstep(0.2, 0.8, dd * depth_sensitivity * 0.05),
+			0.5 * smoothstep(0.6, 1.2, nd * normal_sensitivity * 0.5)), 0.0, 1.0) * far_fade;
+		// Trait coloré (version assombrie et saturée de la couleur locale), pas un noir uniforme.
+		vec3 ink = mix(ink_color.rgb, col * col * 0.55, 0.6);
+		col = mix(col, ink, edge * edge_strength);
 
 		// --- 3. Étalonnage ---
 		float lum = dot(col, vec3(0.299, 0.587, 0.114));
@@ -121,7 +123,7 @@ void fragment() {
 		col = mix(col, col * light_tint.rgb * 1.08, smoothstep(0.55, 1.0, lum) * tint_strength);
 		col = mix(vec3(lum), col, saturation);
 		col = (col - 0.5) * contrast + 0.5;
-		float g = vnoise2(uv * VIEWPORT_SIZE * 0.5) * 0.6 + vnoise2(uv * vec2(30.0, 400.0)) * 0.4;
+		float g = vnoise2(uv * vec2(6.0, 4.0)) * 0.7 + vnoise2(uv * vec2(30.0, 400.0)) * 0.3;
 		col *= 1.0 + (g - 0.5) * grain * 2.0;
 		vec2 vc = uv - 0.5;
 		col *= 1.0 - vignette * smoothstep(0.25, 0.85, length(vc * vec2(1.0, 0.8)));

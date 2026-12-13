@@ -27,8 +27,8 @@ const NOX_STEEL := Color("#2b2b31")
 const ROSE_BLACK := Color("#1c1222")
 const ROSE_PURPLE := Color("#7b3fa8")
 # --- Matières du diorama ---
-const STONE := Color("#cfc3b0")       # pierre claire des terrasses
-const MARBLE := Color("#e2d8c8")      # marbre blanc de Piltover
+const STONE := Color("#b8a891")       # pierre claire des terrasses
+const MARBLE := Color("#d6c8b0")      # marbre blanc de Piltover
 const BRONZE := Color("#b07a3e")
 const BRONZE_DARK := Color("#4a2c16")
 const COPPER := Color("#a8582e")

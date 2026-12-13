@@ -97,29 +97,41 @@ func _build_environment() -> void:
 	environment.background_mode = Environment.BG_COLOR
 	environment.background_color = Color("#20150f")
 	environment.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-	environment.ambient_light_color = Color("#a4acc8")
-	environment.ambient_light_energy = 0.6
+	environment.ambient_light_color = Color("#8a86b8")
+	environment.ambient_light_energy = 0.42
 	environment.tonemap_mode = Environment.TONE_MAPPER_FILMIC
-	environment.tonemap_exposure = 1.08
+	environment.tonemap_exposure = 0.98
 	environment.glow_enabled = true
-	environment.glow_intensity = 0.55
-	environment.glow_strength = 1.0
-	environment.glow_bloom = 0.04
+	environment.glow_intensity = 0.7
+	environment.glow_strength = 1.1
+	environment.glow_bloom = 0.1
+	environment.glow_blend_mode = Environment.GLOW_BLEND_MODE_SCREEN
 	environment.glow_hdr_threshold = 1.05
 	environment.set_glow_level(0, 0.0)
 	environment.set_glow_level(2, 1.0)
 	environment.set_glow_level(3, 0.8)
-	environment.set_glow_level(4, 0.5)
+	environment.set_glow_level(4, 0.7)
+	environment.set_glow_level(5, 0.5)
 	environment.ssao_enabled = true
-	environment.ssao_radius = 1.2
-	environment.ssao_intensity = 1.4
+	environment.ssao_radius = 1.6
+	environment.ssao_intensity = 0.9
+	environment.ssao_detail = 0.2
+	# Perspective atmosphérique : le fond s'éclaircit dans une brume dorée (légèreté).
+	environment.fog_enabled = true
+	environment.fog_mode = Environment.FOG_MODE_DEPTH
+	environment.fog_light_color = Color("#f2d6b0")
+	environment.fog_light_energy = 0.9
+	environment.fog_depth_begin = 42.0
+	environment.fog_depth_end = 120.0
+	environment.fog_density = 0.35
+	environment.fog_sun_scatter = 0.25
 	environment.volumetric_fog_enabled = true
 	environment.volumetric_fog_density = 0.0
 	environment.volumetric_fog_albedo = Color("#ffd9b0")
 	environment.volumetric_fog_length = 80.0
 	environment.adjustment_enabled = true
-	environment.adjustment_saturation = 1.04
-	environment.adjustment_contrast = 1.05
+	environment.adjustment_saturation = 0.94
+	environment.adjustment_contrast = 1.1
 	we.environment = environment
 	root.add_child(we)
 	# Brume verte et violette qui monte du gouffre.
@@ -138,9 +150,9 @@ func _build_environment() -> void:
 func _build_lights() -> void:
 	# Soleil de fin de journée, qui entre par les fenêtres à l'arrière gauche.
 	var sun := DirectionalLight3D.new()
-	sun.light_color = Color("#fff0dc")
-	sun.light_energy = 1.45
-	sun.rotation_degrees = Vector3(-34, -150, 0)
+	sun.light_color = Color("#ffe2b8")
+	sun.light_energy = 1.7
+	sun.rotation_degrees = Vector3(-28, -150, 0)
 	sun.shadow_enabled = true
 	sun.directional_shadow_max_distance = 140.0
 	sun.light_volumetric_fog_energy = 0.6
@@ -148,7 +160,7 @@ func _build_lights() -> void:
 	# Lumière froide de la pièce, depuis l'avant droit (adoucit les ombres, dessine les liserés).
 	var fill := DirectionalLight3D.new()
 	fill.light_color = Color("#8fb0e8")
-	fill.light_energy = 0.6
+	fill.light_energy = 0.4
 	fill.rotation_degrees = Vector3(-45, 30, 0)
 	fill.light_volumetric_fog_energy = 0.0
 	root.add_child(fill)
@@ -1006,11 +1018,11 @@ func attach_post(camera: Camera3D) -> MeshInstance3D:
 	# donc les textes (Label3D) restent nets par-dessus la peinture.
 	post_material.render_priority = Material.RENDER_PRIORITY_MIN
 	# Réglages « diorama peint » : encre légère, étalonnage chaud.
-	post_material.set_shader_parameter("edge_strength", 0.45)
+	post_material.set_shader_parameter("edge_strength", 0.3)
 	post_material.set_shader_parameter("shadow_tint", Color(0.24, 0.16, 0.34))
 	post_material.set_shader_parameter("light_tint", Color(1.0, 0.96, 0.9))
-	post_material.set_shader_parameter("saturation", 1.05)
-	post_material.set_shader_parameter("tint_strength", 0.25)
+	post_material.set_shader_parameter("saturation", 0.95)
+	post_material.set_shader_parameter("tint_strength", 0.4)
 	post_material.set_shader_parameter("vignette", 0.6)
 	quad.material_override = post_material
 	camera.add_child(quad)

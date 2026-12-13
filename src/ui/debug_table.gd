@@ -147,7 +147,7 @@ func _build_table() -> void:
 	players_text = _panel_text(cols, 1.1)
 
 	var bottom := PanelContainer.new()
-	bottom.custom_minimum_size = Vector2(0, 170)
+	bottom.custom_minimum_size = Vector2(0, 190)
 	table_box.add_child(bottom)
 	var bv := VBoxContainer.new()
 	bottom.add_child(bv)
@@ -183,6 +183,30 @@ func _on_game_event(name: String, data: Dictionary) -> void:
 		log_text.append_text(str(data.text) + "\n")
 	if name != "effect" and name != "log":
 		_refresh()
+	if name == "game_over":
+		_show_game_over(data)
+
+
+func _show_game_over(data: Dictionary) -> void:
+	_deciding_player = null
+	_refresh()
+	var lines: Array[String] = []
+	var rank := 1
+	for i in data.ranking:
+		var p := game.state.players[i]
+		lines.append("%d. %s — %d PV (Hextech %d, Pièces %d, Shimmer %d, poste de garde %d)" % [
+			rank, p.display_name, p.res.vp, p.res.hextech, p.res.coin, p.res.shimmer, p.troops_garrison])
+		rank += 1
+	var w := game.state.players[data.winner]
+	prompt_label.text = "Fin de partie : %s gagne !\n%s" % [w.display_name, "\n".join(lines)]
+	prompt_label.add_theme_color_override("font_color", w.color)
+	for c in choices_box.get_children():
+		c.queue_free()
+	var again := Button.new()
+	again.text = "Nouvelle partie"
+	again.custom_minimum_size = Vector2(60, 40)
+	again.pressed.connect(func(): get_tree().reload_current_scene())
+	choices_box.add_child(again)
 
 
 func _pname(i: int) -> String:

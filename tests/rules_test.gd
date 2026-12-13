@@ -104,7 +104,21 @@ func _run() -> void:
 	ga.state.occupied["tribune_conseil"] = [1]
 	_expect(ga.legal_spaces(amb, "dague_silco").has("tribune_conseil"), "Ambessa : un Agent adverse ne la bloque pas au Conseil")
 
-	for gg in [g4, g3, g, gc, ga]:
+	print("Fin de partie")
+	var ge := _new_game(["mel", "jayce"])
+	ge.state.conflict_deck = ["rixe_ruelles_1"]
+	_expect(not ge._end_triggered(), "pas de fin si personne n'a 10 PV et que le deck Conflit n'est pas vide")
+	ge.state.players[1].res.vp = 10
+	_expect(ge._end_triggered(), "10 PV déclenchent la fin à la fin de la manche")
+	ge.state.players[1].res.vp = 0
+	ge.state.conflict_deck.clear()
+	_expect(ge._end_triggered(), "deck Conflit vide : fin de partie")
+	var a2 := ge.state.players[0]
+	var b2 := ge.state.players[1]
+	a2.res.vp = 5; b2.res.vp = 5; a2.res.hextech = 1; b2.res.hextech = 1; a2.res.coin = 0; b2.res.coin = 2
+	_expect(ge._score_key(b2) > ge._score_key(a2), "départage : à PV et Hextech égaux, les Pièces départagent")
+
+	for gg in [g4, g3, g, gc, ga, ge]:
 		gg.dispose()
 	if failures == 0:
 		print("OK : tous les tests de règles passent.")

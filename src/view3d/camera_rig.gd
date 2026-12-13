@@ -2,13 +2,14 @@ class_name CameraRig
 extends Node3D
 ## Caméra orbitale du plateau.
 ## Clic droit glissé : tourner. Molette : zoom. Clic milieu glissé ou ZQSD/WASD/flèches : déplacer.
-## 1 : vue d'ensemble, 2 : Piltover, 3 : Zaun, 4 : le Conflit.
+## 1 : vue d'ensemble, 2 : Piltover, 3 : Zaun, 4 : le Conflit, 5 : à hauteur de table.
 
 const PRESETS := {
-	"ensemble": {"target": Vector3(0, -0.5, 1.6), "yaw": 0.0, "pitch": -0.98, "dist": 50.0},
-	"piltover": {"target": Vector3(0, 1.2, -6.5), "yaw": 0.0, "pitch": -0.62, "dist": 19.0},
-	"zaun": {"target": Vector3(0, -0.8, 6.5), "yaw": 0.0, "pitch": -0.95, "dist": 18.0},
-	"conflit": {"target": Vector3(0, 0.2, 0), "yaw": 0.35, "pitch": -0.55, "dist": 13.0},
+	"ensemble": {"target": Vector3(0, 0.6, 1.2), "yaw": 0.0, "pitch": -0.82, "dist": 44.0},
+	"piltover": {"target": Vector3(0, 2.4, -7.0), "yaw": 0.0, "pitch": -0.55, "dist": 20.0},
+	"zaun": {"target": Vector3(0, 0.4, 4.6), "yaw": 0.0, "pitch": -0.7, "dist": 20.0},
+	"conflit": {"target": Vector3(0, 1.4, -1.6), "yaw": 0.0, "pitch": -0.75, "dist": 15.0},
+	"table": {"target": Vector3(0, 1.4, -2.0), "yaw": -0.35, "pitch": -0.34, "dist": 24.0},
 }
 
 var camera: Camera3D
@@ -69,7 +70,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		var mm := event as InputEventMouseMotion
 		if _orbiting:
 			_t_yaw -= mm.relative.x * 0.005
-			_t_pitch = clampf(_t_pitch - mm.relative.y * 0.004, -1.45, -0.15)
+			_t_pitch = clampf(_t_pitch - mm.relative.y * 0.004, -1.45, -0.12)
 		elif _panning:
 			_pan(Vector2(-mm.relative.x, -mm.relative.y) * 0.0016 * _t_dist)
 	elif event is InputEventKey and event.pressed and not event.echo:
@@ -78,6 +79,7 @@ func _unhandled_input(event: InputEvent) -> void:
 			KEY_2: go_to("piltover")
 			KEY_3: go_to("zaun")
 			KEY_4: go_to("conflit")
+			KEY_5: go_to("table")
 
 
 func _pan(d: Vector2) -> void:

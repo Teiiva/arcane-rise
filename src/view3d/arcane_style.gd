@@ -26,6 +26,15 @@ const NOX_RED := Color("#a3262a")
 const NOX_STEEL := Color("#2b2b31")
 const ROSE_BLACK := Color("#1c1222")
 const ROSE_PURPLE := Color("#7b3fa8")
+# --- Matières du diorama ---
+const STONE := Color("#b8a891")       # pierre claire des terrasses
+const MARBLE := Color("#d6c8b0")      # marbre blanc de Piltover
+const BRONZE := Color("#b07a3e")
+const BRONZE_DARK := Color("#4a2c16")
+const COPPER := Color("#a8582e")
+const WOOD := Color("#5c3a26")
+const WOOD_DARK := Color("#2e170c")
+const FRAME_BLACK := Color("#1c1a1f")
 # --- Encre et ombres ---
 const SHADE_COOL := Color("#3a2a5c")
 const SHADE_WARM := Color("#5b3446")
@@ -59,11 +68,23 @@ static func toon(color: Color, opts: Dictionary = {}) -> ShaderMaterial:
 	m.set_shader_parameter("brush_scale", float(opts.get("brush_scale", 2.2)))
 	m.set_shader_parameter("rim_color", opts.get("rim", Color(1.0, 0.82, 0.55)))
 	m.set_shader_parameter("rim_strength", float(opts.get("rim_strength", 0.8)))
-	m.set_shader_parameter("spec_strength", float(opts.get("spec", 0.25)))
+	m.set_shader_parameter("spec_strength", float(opts.get("spec", 0.12)))
 	var em: Color = opts.get("emission", Color.BLACK)
 	m.set_shader_parameter("emission_color", em)
 	m.set_shader_parameter("emission_energy", float(opts.get("emission_energy", 0.0)))
 	return m
+
+
+## Or poli : bords des coupelles, cadre, emblèmes.
+static func gold_metal() -> ShaderMaterial:
+	return toon(GOLD, {"dark": GOLD_DARK, "spec": 1.2, "rim": Color(1.0, 0.92, 0.7), "rim_strength": 1.6,
+		"brush": 0.25, "shade": SHADE_WARM, "bands": 3.0})
+
+
+## Bronze patiné : figurines et pièces métalliques.
+static func bronze(tint_color: Color = BRONZE) -> ShaderMaterial:
+	return toon(tint_color, {"dark": BRONZE_DARK, "spec": 1.0, "rim": Color(1.0, 0.85, 0.6), "rim_strength": 1.5,
+		"brush": 0.4, "shade": SHADE_WARM, "bands": 3.0})
 
 
 ## Matériau lumineux (néons, cristaux, Shimmer) : non éclairé, fait briller le bloom.

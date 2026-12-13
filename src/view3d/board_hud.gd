@@ -308,7 +308,7 @@ func _build_game_ui() -> void:
 	game_ui.add_child(banner)
 
 	help_label = Label.new()
-	help_label.text = "Clic droit : tourner · Molette : zoom · ZQSD / clic milieu : déplacer · 1-4 : vues · F2 : peinture · F3 : journal"
+	help_label.text = "Clic droit : tourner · Molette : zoom · ZQSD / clic milieu : déplacer · 1-5 : vues · F2 : peinture · F3 : journal"
 	help_label.set_anchors_preset(Control.PRESET_BOTTOM_LEFT)
 	help_label.position = Vector2(12, -290)
 	help_label.add_theme_font_size_override("font_size", 12)

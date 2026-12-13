@@ -424,8 +424,18 @@ func _build_piltover() -> void:
 			blue if i % 2 == 0 else _gold)
 
 
-## Tour : fût de marbre, corniche dorée, toit conique ou dôme.
+## Tour de Piltover. Modèle sculpté (Blender) si présent : dôme doré à côtes ou flèche
+## bleue selon le toit demandé, mis à l'échelle de la silhouette voulue (rayon r, fût h).
+## Sinon : fût de marbre, corniche dorée, toit conique ou dôme.
 func _spire(parent: Node3D, base: Vector3, r: float, h: float, roof: Material) -> void:
+	if ModelLibrary.has("piltover_tower_dome"):
+		var model := "piltover_tower_spire" if roof != _gold and roof != _marble else "piltover_tower_dome"
+		var t := ModelLibrary.instance(model)
+		t.scale = Vector3.ONE * ((h + r * 2.2) / 7.6)
+		t.rotation.y = PI / 4.0 * float(_rng.randi_range(0, 1))
+		t.position = base
+		parent.add_child(t)
+		return
 	_cyl(parent, r * 0.85, r, h, base + Vector3(0, h * 0.5, 0), _marble, 10)
 	_cyl(parent, r * 1.08, r * 1.08, 0.12, base + Vector3(0, h, 0), _gold, 10)
 	var win := ArcaneStyle.glow(Color("#ffd58a"), 1.4)

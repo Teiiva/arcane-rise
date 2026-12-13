@@ -10,12 +10,12 @@ signal hovered(space_id: String, on: bool)
 
 const CUP_R := 0.62
 const CUP_H := 0.5
+const CUP_FLOOR := 0.62   # hauteur du fond de la coupelle, socle compris
 
 var space_id: String = ""
 var data: Dictionary = {}
 var zone_color: Color = Color.WHITE
 var body_mat: ShaderMaterial
-var rim_mat: ShaderMaterial
 var glow_mat: StandardMaterial3D
 var selectable := false
 var _hover := false
@@ -40,46 +40,80 @@ func setup(sid: String, space: Dictionary, cost_text: String) -> void:
 	plinth.material_override = ArcaneStyle.toon(ArcaneStyle.STONE, {"dark": ArcaneStyle.STONE.darkened(0.35), "brush": 0.3})
 	add_child(plinth)
 
-	var body := MeshInstance3D.new()
-	var cm := CylinderMesh.new()
-	cm.top_radius = CUP_R
-	cm.bottom_radius = CUP_R * 0.92
-	cm.height = CUP_H
-	cm.radial_segments = 20
-	body.mesh = cm
-	body.position.y = 0.12 + CUP_H * 0.5
 	body_mat = ArcaneStyle.toon(zone_color.darkened(0.25), {"dark": zone_color.darkened(0.6), "brush": 0.35,
 		"spec": 0.35, "rim_strength": 1.0})
-	body.material_override = body_mat
-	add_child(body)
+	var field_mat := ArcaneStyle.toon(zone_color.darkened(0.15), {"brush": 0.25, "dark": zone_color.darkened(0.5)})
+	var shield: Node3D
+	if ModelLibrary.has("space_cup"):
+		# Coupelle sculptée (Blender) : pied mouluré, corps galbé, lèvre dorée, écu en blason.
+		var cup := ModelLibrary.instance("space_cup", {"cup_body": body_mat, "shield_field": field_mat})
+		cup.position.y = 0.12
+		add_child(cup)
+		shield = Node3D.new()
+		shield.position = Vector3(0, 0.12 + 0.33, 0.66)
+		add_child(shield)
+	else:
+		var body := MeshInstance3D.new()
+		var cm := CylinderMesh.new()
+		cm.top_radius = CUP_R
+		cm.bottom_radius = CUP_R * 0.92
+		cm.height = CUP_H
+		cm.radial_segments = 20
+		body.mesh = cm
+		body.position.y = 0.12 + CUP_H * 0.5
+		body.material_override = body_mat
+		add_child(body)
 
-	var rim := MeshInstance3D.new()
-	var tm := TorusMesh.new()
-	tm.inner_radius = CUP_R - 0.08
-	tm.outer_radius = CUP_R + 0.05
-	tm.rings = 24
-	tm.ring_segments = 8
-	rim.mesh = tm
-	rim.position.y = 0.12 + CUP_H
-	rim_mat = gold.duplicate() as ShaderMaterial
-	rim.material_override = rim_mat
-	add_child(rim)
+		var rim := MeshInstance3D.new()
+		var tm := TorusMesh.new()
+		tm.inner_radius = CUP_R - 0.08
+		tm.outer_radius = CUP_R + 0.05
+		tm.rings = 24
+		tm.ring_segments = 8
+		rim.mesh = tm
+		rim.position.y = 0.12 + CUP_H
+		rim.material_override = gold
+		add_child(rim)
 
-	var inner := MeshInstance3D.new()
-	var im := CylinderMesh.new()
-	im.top_radius = CUP_R - 0.06
-	im.bottom_radius = CUP_R - 0.06
-	im.height = 0.02
-	im.radial_segments = 20
-	inner.mesh = im
-	inner.position.y = 0.12 + CUP_H - 0.04
-	inner.material_override = ArcaneStyle.toon(Color("#1a1418"), {"brush": 0.2})
-	add_child(inner)
+		var inner := MeshInstance3D.new()
+		var im := CylinderMesh.new()
+		im.top_radius = CUP_R - 0.06
+		im.bottom_radius = CUP_R - 0.06
+		im.height = 0.02
+		im.radial_segments = 20
+		inner.mesh = im
+		inner.position.y = 0.12 + CUP_H - 0.04
+		inner.material_override = ArcaneStyle.toon(Color("#1a1418"), {"brush": 0.2})
+		add_child(inner)
 
+		shield = Node3D.new()
+		shield.position = Vector3(0, 0.12 + CUP_H * 0.5, CUP_R + 0.03)
+		add_child(shield)
+		var frame := MeshInstance3D.new()
+		var fm := BoxMesh.new()
+		fm.size = Vector3(0.62, 0.48, 0.04)
+		frame.mesh = fm
+		frame.material_override = gold
+		shield.add_child(frame)
+		var point := MeshInstance3D.new()
+		var ptm := PrismMesh.new()
+		ptm.size = Vector3(0.62, 0.22, 0.04)
+		point.mesh = ptm
+		point.rotation.z = PI
+		point.position.y = -0.35
+		point.material_override = gold
+		shield.add_child(point)
+		var field := MeshInstance3D.new()
+		var fim := BoxMesh.new()
+		fim.size = Vector3(0.52, 0.4, 0.05)
+		field.mesh = fim
+		field.position = Vector3(0, 0.0, 0.005)
+		field.material_override = field_mat
+		shield.add_child(field)
 	# Lueur de surbrillance : anneau lumineux posé sur le bord, éteint par défaut.
 	var halo := MeshInstance3D.new()
 	var hm := TorusMesh.new()
-	hm.inner_radius = CUP_R + 0.04
+	hm.inner_radius = CUP_R + 0.02
 	hm.outer_radius = CUP_R + 0.1
 	hm.rings = 24
 	hm.ring_segments = 4
@@ -89,31 +123,7 @@ func setup(sid: String, space: Dictionary, cost_text: String) -> void:
 	halo.material_override = glow_mat
 	add_child(halo)
 
-	# Blason sur la face avant : écu de couleur, cadre doré, emblème.
-	var shield := Node3D.new()
-	shield.position = Vector3(0, 0.12 + CUP_H * 0.5, CUP_R + 0.03)
-	add_child(shield)
-	var frame := MeshInstance3D.new()
-	var fm := BoxMesh.new()
-	fm.size = Vector3(0.62, 0.48, 0.04)
-	frame.mesh = fm
-	frame.material_override = gold
-	shield.add_child(frame)
-	var point := MeshInstance3D.new()
-	var ptm := PrismMesh.new()
-	ptm.size = Vector3(0.62, 0.22, 0.04)
-	point.mesh = ptm
-	point.rotation.z = PI
-	point.position.y = -0.35
-	point.material_override = gold
-	shield.add_child(point)
-	var field := MeshInstance3D.new()
-	var fim := BoxMesh.new()
-	fim.size = Vector3(0.52, 0.4, 0.05)
-	field.mesh = fim
-	field.position = Vector3(0, 0.0, 0.005)
-	field.material_override = ArcaneStyle.toon(zone_color.darkened(0.15), {"brush": 0.25, "dark": zone_color.darkened(0.5)})
-	shield.add_child(field)
+	# Emblème de la zone sur l'écu.
 	var emb := Emblems.build(str(space.zone), gold)
 	emb.scale = Vector3.ONE * 0.36
 	emb.position = Vector3(0, 0.0, 0.05)
@@ -125,7 +135,7 @@ func setup(sid: String, space: Dictionary, cost_text: String) -> void:
 		var gm := PrismMesh.new()
 		gm.size = Vector3(0.18, 0.24, 0.08)
 		gem.mesh = gm
-		gem.position = Vector3(-0.58, 0.3, 0.55)
+		gem.position = Vector3(-0.72, 0.3, 0.55)
 		gem.material_override = ArcaneStyle.glow(Color("#ff4a3a"), 2.2)
 		add_child(gem)
 
@@ -175,7 +185,7 @@ func agent_slot(i: int) -> Vector3:
 	var o: Vector3 = offsets[i % 4]
 	if i > 0:
 		o.x *= 1.0
-	return global_transform * (Vector3(0, 0.12 + CUP_H - 0.03, 0) + o)
+	return global_transform * (Vector3(0, CUP_FLOOR - 0.02, 0) + o)
 
 
 func set_selectable(on: bool) -> void:

@@ -116,3 +116,19 @@ Tests et captures :
 - `godot --headless --script res://tests/board3d_test.gd` : clic sur chaque emplacement, partie complète en autoplay,
   pièces 3D cohérentes avec le moteur.
 - `godot res://scenes/plateau_3d.tscn -- --autoplay --view=piltover --capture=capture.png --wait=6 [--nohud]` : image du rendu.
+
+## Modèles 3D sculptés (`assets/models`)
+
+Les modèles sont générés par script dans Blender : `tools/blender/build_models.py`
+(tour de Piltover à dôme ou à flèche, coupelle d'emplacement avec écu, figurine d'Agent).
+Pour les régénérer : `pip install bpy` (module Blender pour Python 3.13) puis
+`python tools/blender/build_models.py assets/models`, et `godot --headless --import`.
+
+Les `.glb` ne portent que des **noms** de matériaux (`marble`, `gold`, `window`, `blue_roof`,
+`bronze`, `cup_body`, `cup_inner`, `shield_field`, `robe`). `src/view3d/model_library.gd`
+remplace chaque surface par le matériau ArcaneStyle du même nom, pour garder le rendu peint ;
+la couleur de zone et la couleur du joueur sont passées par l'appelant. Si un modèle manque,
+`BoardBuilder`, `SpaceTile` et `Pieces` retombent sur les formes procédurales.
+
+Vitrine : `scenes/vitrine_modeles.tscn` montre tous les modèles de près
+(`-- --capture=x.png` pour en faire une image).

@@ -11,6 +11,12 @@ static func agent(color: Color) -> Node3D:
 	var bronze := ArcaneStyle.bronze()
 	var robe := ArcaneStyle.toon(color, {"dark": color.darkened(0.5), "spec": 0.9, "rim_strength": 1.4, "brush": 0.2,
 		"emission": color, "emission_energy": 0.08})
+	if ModelLibrary.has("agent_figure"):
+		# Figurine sculptée (Blender) : manteau à plis cassés, col en pointes, capuche.
+		var fig := ModelLibrary.instance("agent_figure", {"robe": robe})
+		fig.scale = Vector3.ONE * 0.85
+		n.add_child(fig)
+		return n
 	_cyl(n, 0.2, 0.23, 0.06, Vector3(0, 0.03, 0), ArcaneStyle.gold_metal(), 8)
 	_cyl(n, 0.12, 0.2, 0.3, Vector3(0, 0.21, 0), robe, 6)
 	_cyl(n, 0.07, 0.13, 0.3, Vector3(0, 0.51, 0), bronze, 6)

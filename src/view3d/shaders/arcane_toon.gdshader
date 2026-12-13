@@ -32,6 +32,12 @@ uniform float highlight : hint_range(0.0, 1.0) = 0.0;   // surbrillance (emplace
 uniform vec4 highlight_color : source_color = vec4(0.35, 0.95, 1.0, 1.0);
 uniform float tint_mix : hint_range(0.0, 1.0) = 0.0;     // teinte de joueur (pions)
 uniform vec4 tint : source_color = vec4(1.0);
+// Carte de peinture cuite dans Blender (modèles de assets/models) :
+// R = coups de pinceau, G = creux (occlusion), B = arêtes vives. Valeurs brutes, pas une couleur.
+uniform sampler2D paint_map : hint_default_white, filter_linear_mipmap_anisotropic;
+uniform float paint_map_amount : hint_range(0.0, 1.0) = 0.0;
+uniform float cavity_strength : hint_range(0.0, 1.0) = 0.75;
+uniform float edge_light : hint_range(0.0, 1.0) = 0.5;
 
 varying vec3 w_pos;
 varying vec3 w_nrm;
@@ -83,6 +89,8 @@ void fragment() {
 	vec3 w = pow(n, vec3(4.0));
 	w /= (w.x + w.y + w.z);
 	float b = strokes(w_pos.zy, 1.0) * w.x + strokes(w_pos.xz, 2.0) * w.y + strokes(w_pos.xy, 3.0) * w.z;
+	vec3 pm = texture(paint_map, UV).rgb;
+	b = mix(b, pm.r, paint_map_amount);
 	float wash = fbm(w_pos * wash_scale);
 	v_brush = b;
 	vec3 base = mix(albedo.rgb, tint.rgb, tint_mix);
@@ -93,7 +101,12 @@ void fragment() {
 	float g = smoothstep(0.0, gradient_height, v_height + (b - 0.5) * 0.3);
 	vec3 low = mix(dark, base, 0.35);
 	vec3 high = base * 1.06 + vec3(0.02);
-	ALBEDO = mix(painted, mix(low, high, g), gradient_strength);
+	vec3 col = mix(painted, mix(low, high, g), gradient_strength);
+	// Creux teintés (violet froid plutôt que noir) et arêtes qui accrochent la lumière.
+	float cav = mix(1.0, pm.g, paint_map_amount * cavity_strength);
+	col = mix(col * mix(shade_color.rgb * 1.6, vec3(1.0), 0.35), col, cav);
+	col = mix(col, col * 1.3 + vec3(0.05, 0.04, 0.02), pm.b * paint_map_amount * edge_light);
+	ALBEDO = col;
 	ROUGHNESS = 0.85;
 	SPECULAR = 0.0;
 	float pulse = 0.6 + 0.4 * sin(TIME * 4.0);

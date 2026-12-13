@@ -20,9 +20,24 @@ func _ready() -> void:
 	for i in 2:
 		var t := ModelLibrary.instance("piltover_tower_dome" if i == 0 else "piltover_tower_spire")
 		t.scale = Vector3.ONE * 0.62
-		t.position = Vector3(-3.6 + i * 7.2, 0, -2.2)
+		t.position = Vector3(-3.9 + i * 7.8, 0, -2.6)
 		t.rotation.y = 0.3 if i == 0 else -0.3
 		add_child(t)
+	# Hexgate, cuves et baraques au fond.
+	var hg := ModelLibrary.instance("hexgate")
+	hg.position = Vector3(0, 3.1, -3.4)
+	hg.scale = Vector3.ONE * 0.8
+	add_child(hg)
+	for k in 2:
+		var v := ModelLibrary.instance("chem_vat", {"chem_glass": ArcaneStyle.glow(
+			[ArcaneStyle.CHEM_GREEN, ArcaneStyle.SHIMMER][k].darkened(0.2), 1.4)})
+		v.position = Vector3(-5.6 + k * 11.2, 0, -0.6)
+		add_child(v)
+	for k in 2:
+		var sh := ModelLibrary.instance("zaun_shack", {"roof_tin": ArcaneStyle.toon(Color("#c2582e"))})
+		sh.position = Vector3(-5.2 + k * 10.4, 0, 1.6)
+		sh.scale = Vector3.ONE * 1.3
+		add_child(sh)
 	# Coupelles des zones, avec un Agent dans certaines.
 	var zones := ["council", "academy", "black_rose", "zaun", "smuggling"]
 	for i in zones.size():
@@ -81,7 +96,7 @@ func _build_stage() -> void:
 	add_child(floor_mi)
 	var cam := Camera3D.new()
 	cam.fov = 40
-	cam.position = Vector3(0, 4.2, 8.6)
+	cam.position = Vector3(0, 4.4, 10.5)
 	add_child(cam)
 	cam.look_at(Vector3(0, 1.3, 0))
 	cam.current = true

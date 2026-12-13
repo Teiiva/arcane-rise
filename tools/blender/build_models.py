@@ -7,6 +7,11 @@ Lancer (Blender 4.x ou 5.x, ou le module Python bpy) :
 Chaque modèle est exporté en .glb. Les matériaux ne portent qu'un NOM
 (marble, gold, blue_roof, window, bronze, robe, cup_body, cup_inner, shield_field...) :
 dans Godot, ces noms sont remplacés par les matériaux peints du jeu (voir model_library.gd).
+
+Chaque modèle reçoit aussi une « carte de peinture » cuite avec Cycles (bake_paint) :
+R = coups de pinceau larges, G = creux (occlusion), B = arêtes vives. Ce n'est pas une
+couleur : Godot s'en sert pour moduler la couleur du matériau (zone, joueur...), ce qui donne
+le modelé peint à la main (creux teintés, arêtes qui accrochent la lumière).
 Tout est paramétré ici : changer une cote ou un nombre de segments puis relancer.
 """
 import math
@@ -168,6 +173,109 @@ def finish(objs, name, smooth_angle=35.0):
     return o
 
 
+# ---------------------------------------------------------------- carte de peinture
+
+def _paint_nodes(mat, scale, ao_dist, edge_r):
+    """Remplace le graphe du matériau par : émission = (pinceau, creux, arêtes)."""
+    mat.use_nodes = True
+    nt = mat.node_tree
+    nt.nodes.clear()
+    N = nt.nodes.new
+    L = nt.links.new
+    out = N("ShaderNodeOutputMaterial")
+    emit = N("ShaderNodeEmission")
+    L(emit.outputs[0], out.inputs["Surface"])
+    comb = N("ShaderNodeCombineColor")
+    L(comb.outputs[0], emit.inputs["Color"])
+    # R : coups de pinceau, bruit étiré verticalement et tordu.
+    tc = N("ShaderNodeTexCoord")
+    mp = N("ShaderNodeMapping")
+    mp.inputs["Scale"].default_value = (scale, scale, scale * 0.3)
+    L(tc.outputs["Object"], mp.inputs["Vector"])
+    nz = N("ShaderNodeTexNoise")
+    nz.inputs["Scale"].default_value = 1.0
+    nz.inputs["Detail"].default_value = 2.0
+    nz.inputs["Distortion"].default_value = 0.8
+    L(mp.outputs[0], nz.inputs["Vector"])
+    nz2 = N("ShaderNodeTexNoise")
+    nz2.inputs["Scale"].default_value = 3.0
+    nz2.inputs["Detail"].default_value = 1.0
+    L(mp.outputs[0], nz2.inputs["Vector"])
+    mix = N("ShaderNodeMix")
+    mix.data_type = "FLOAT"
+    mix.inputs["Factor"].default_value = 0.3
+    L(nz.outputs["Fac"], mix.inputs["A"])
+    L(nz2.outputs["Fac"], mix.inputs["B"])
+    rr = N("ShaderNodeMapRange")
+    rr.inputs["From Min"].default_value = 0.3
+    rr.inputs["From Max"].default_value = 0.7
+    L(mix.outputs["Result"], rr.inputs["Value"])
+    L(rr.outputs[0], comb.inputs[0])
+    # G : occlusion (1 = à l'air libre, 0 = creux).
+    ao = N("ShaderNodeAmbientOcclusion")
+    ao.samples = 24
+    ao.inputs["Distance"].default_value = ao_dist
+    gr = N("ShaderNodeMapRange")
+    gr.inputs["From Min"].default_value = 0.25
+    gr.inputs["From Max"].default_value = 0.95
+    L(ao.outputs["AO"], gr.inputs["Value"])
+    L(gr.outputs[0], comb.inputs[1])
+    # B : arêtes vives (écart entre la normale arrondie par Bevel et la vraie normale).
+    bv = N("ShaderNodeBevel")
+    bv.samples = 8
+    bv.inputs["Radius"].default_value = edge_r
+    geo = N("ShaderNodeNewGeometry")
+    dot = N("ShaderNodeVectorMath")
+    dot.operation = "DOT_PRODUCT"
+    L(bv.outputs[0], dot.inputs[0])
+    L(geo.outputs["Normal"], dot.inputs[1])
+    br = N("ShaderNodeMapRange")
+    br.inputs["From Min"].default_value = 0.995
+    br.inputs["From Max"].default_value = 0.85
+    L(dot.outputs["Value"], br.inputs["Value"])
+    L(br.outputs[0], comb.inputs[2])
+    img_node = N("ShaderNodeTexImage")
+    return img_node
+
+
+def bake_paint(obj, name, size=1024, scale=2.0, ao_dist=0.35, edge_r=0.03):
+    """Déplie les UV, cuit la carte de peinture et la branche en couleur de base (pour l'export)."""
+    bpy.ops.object.select_all(action="DESELECT")
+    obj.select_set(True)
+    bpy.context.view_layer.objects.active = obj
+    bpy.ops.object.mode_set(mode="EDIT")
+    bpy.ops.mesh.select_all(action="SELECT")
+    bpy.ops.uv.smart_project(angle_limit=math.radians(60), island_margin=0.01)
+    bpy.ops.object.mode_set(mode="OBJECT")
+    img = bpy.data.images.new(name + "_paint", size, size, alpha=False)
+    img.colorspace_settings.name = "Non-Color"
+    for slot in obj.material_slots:
+        node = _paint_nodes(slot.material, scale, ao_dist, edge_r)
+        node.image = img
+        slot.material.node_tree.nodes.active = node
+        node.select = True
+    sc = bpy.context.scene
+    sc.render.engine = "CYCLES"
+    sc.cycles.device = "CPU"
+    sc.cycles.samples = 48
+    sc.render.bake.margin = 6
+    bpy.ops.object.bake(type="EMIT")
+    img.filepath_raw = "//" + name + "_paint.png"
+    img.file_format = "PNG"
+    img.pack()
+    # Graphe d'export : la carte en couleur de base, le nom du matériau inchangé.
+    for slot in obj.material_slots:
+        nt = slot.material.node_tree
+        nt.nodes.clear()
+        out = nt.nodes.new("ShaderNodeOutputMaterial")
+        bsdf = nt.nodes.new("ShaderNodeBsdfPrincipled")
+        tex = nt.nodes.new("ShaderNodeTexImage")
+        tex.image = img
+        nt.links.new(tex.outputs["Color"], bsdf.inputs["Base Color"])
+        nt.links.new(bsdf.outputs[0], out.inputs["Surface"])
+    return obj
+
+
 def export(path):
     bpy.ops.export_scene.gltf(filepath=path, export_format="GLB", export_apply=True, export_yup=True,
                               export_materials="EXPORT")
@@ -318,21 +426,126 @@ def agent_figure():
     return finish(o, "agent_figure", 20)
 
 
+def hexgate():
+    """Hexgate : grand anneau doré à gradins, couronne dentée, rayons, moyeu, cœur lumineux,
+    et deux consoles de fixation. Dressé face à -Y (vers le joueur dans Godot), centre à l'origine."""
+    o = []
+    rot = (math.pi / 2, 0, 0)
+    # Anneau principal : profil à gradins tourné autour de l'axe Y (via rotation).
+    ring = lathe([(1.72, -0.16), (1.72, 0.16), (1.8, 0.2), (2.02, 0.2), (2.1, 0.14), (2.16, 0.0),
+                  (2.1, -0.14), (2.02, -0.2), (1.8, -0.2), (1.72, -0.16)], "gold", 72, "ring")
+    ring.rotation_euler = rot
+    o.append(ring)
+    # Couronne dentée.
+    for i in range(36):
+        a = 2 * math.pi * i / 36
+        o.append(box((0.16, 0.22, 0.16), (math.cos(a) * 2.24, 0, math.sin(a) * 2.24), "gold", 0.02,
+                     rot=(0, -a, 0)))
+    # Anneau intérieur fin.
+    t = torus(1.55, 0.05, (0, -0.06, 0), "gold", 64, 8, rot=rot)
+    o.append(t)
+    # Rayons et moyeu.
+    for i in range(8):
+        a = math.pi * i / 8
+        o.append(box((0.07, 0.08, 3.3), (0, -0.04, 0), "gold", 0.015, rot=(0, a, 0)))
+    hub = lathe([(0.0, -0.18), (0.34, -0.18), (0.38, -0.1), (0.38, 0.06), (0.26, 0.14), (0.0, 0.16)], "gold", 32, "hub")
+    hub.rotation_euler = (-math.pi / 2, 0, 0)
+    o.append(hub)
+    o.append(cyl(0.16, 0.06, (0, -0.2, 0), "hex_glow", 6, rot=rot))
+    # Cœur lumineux.
+    o.append(cyl(1.72, 0.04, (0, 0.04, 0), "hex_glow", 72, rot=rot))
+    # Consoles de fixation (pierre) en bas.
+    for sx in (-1, 1):
+        o.append(box((0.5, 0.5, 1.2), (sx * 1.55, 0.05, -2.0), "marble", 0.04))
+        o.append(box((0.62, 0.62, 0.12), (sx * 1.55, 0.05, -1.36), "gold", 0.02))
+    return finish(o, "hexgate", 40)
+
+
+def chem_vat():
+    """Cuve de chimie de Zaun : socle de cuivre, verre lumineux, cerclages rivetés,
+    couvercle bombé, volant de vanne et tuyau coudé. Base à l'origine."""
+    o = []
+    o.append(lathe([(0.0, 0.0), (0.62, 0.0), (0.62, 0.08), (0.56, 0.12), (0.56, 0.2), (0.5, 0.24), (0.0, 0.24)],
+                   "copper", 24, "socle"))
+    o.append(cyl(0.45, 1.3, (0, 0, 0.24 + 0.65), "chem_glass", 24))
+    for z in (0.3, 0.88, 1.48):
+        o.append(cyl(0.5, 0.08, (0, 0, z), "copper", 24, bev=0.01))
+        for i in range(12):
+            a = 2 * math.pi * i / 12
+            o.append(sphere(0.022, (math.cos(a) * 0.505, math.sin(a) * 0.505, z), "iron", 8, 4))
+    # Montants verticaux.
+    for i in range(4):
+        a = 2 * math.pi * (i + 0.5) / 4
+        o.append(box((0.06, 0.06, 1.3), (math.cos(a) * 0.48, math.sin(a) * 0.48, 0.89), "iron", 0.01, rot=(0, 0, a)))
+    o.append(lathe([(0.52, 1.52), (0.5, 1.62), (0.42, 1.74), (0.26, 1.82), (0.1, 1.86), (0.1, 1.98), (0.0, 1.98)],
+                   "copper", 24, "lid"))
+    # Volant de vanne et tuyau.
+    o.append(torus(0.13, 0.02, (0, 0, 2.06), "iron", 16, 6))
+    o.append(cyl(0.025, 0.12, (0, 0, 2.0), "iron", 6))
+    o.append(cyl(0.07, 0.5, (0.46, 0, 1.9), "copper", 12, rot=(0, math.pi / 2, 0)))
+    o.append(cyl(0.07, 0.6, (0.7, 0, 1.6), "copper", 12))
+    o.append(torus(0.09, 0.03, (0.7, 0, 1.3), "copper", 12, 6))
+    # Manomètre.
+    o.append(cyl(0.08, 0.03, (0, -0.52, 1.2), "copper", 16, rot=(math.pi / 2, 0, 0)))
+    o.append(cyl(0.065, 0.032, (0, -0.525, 1.2), "neon", 16, rot=(math.pi / 2, 0, 0)))
+    return finish(o, "chem_vat", 40)
+
+
+def zaun_shack():
+    """Baraque de Zaun : murs de planches, tôle ondulée en pente, cheminée de cuivre,
+    fenêtre lumineuse, porte de fer, auvent. Base à l'origine, façade vers -Y."""
+    o = []
+    w, d, h = 0.9, 0.7, 0.9
+    o.append(box((w, d, h), (0, 0, h / 2), "rust_wall", 0.02))
+    for i in range(6):  # planches clouées en façade
+        x = -w / 2 + 0.08 + i * 0.15
+        o.append(box((0.13, 0.02, h * random.uniform(0.85, 1.0)), (x, -d / 2 - 0.01, h * 0.47), "rust_wall", 0.005,
+                     rot=(0, random.uniform(-0.03, 0.03), 0)))
+    # Toit de tôle ondulée, en pente vers l'avant.
+    roof_tilt = 0.32
+    for i in range(9):
+        x = -w / 2 - 0.06 + i * (w + 0.12) / 8
+        c = cyl(0.04, d + 0.3, (x, 0, h + 0.12), "roof_tin", 8, rot=(math.pi / 2 - roof_tilt, 0, 0))
+        o.append(c)
+    o.append(box((w + 0.16, d + 0.3, 0.03), (0, 0, h + 0.1), "roof_tin", 0.0, rot=(-roof_tilt, 0, 0)))
+    # Cheminée.
+    o.append(cyl(0.06, 0.55, (w / 2 - 0.15, d / 4, h + 0.35), "copper", 10))
+    o.append(cyl(0.09, 0.06, (w / 2 - 0.15, d / 4, h + 0.64), "copper", 10))
+    # Fenêtre (cadre de fer + vitre néon) et porte.
+    o.append(box((0.3, 0.04, 0.26), (-0.18, -d / 2 - 0.03, h * 0.6), "iron", 0.01))
+    o.append(box((0.24, 0.05, 0.2), (-0.18, -d / 2 - 0.035, h * 0.6), "neon", 0.0))
+    o.append(box((0.24, 0.04, 0.5), (0.22, -d / 2 - 0.03, 0.25), "iron", 0.01))
+    o.append(sphere(0.02, (0.13, -d / 2 - 0.06, 0.26), "copper", 8, 4))
+    # Auvent au-dessus de la fenêtre.
+    o.append(box((0.42, 0.22, 0.02), (-0.18, -d / 2 - 0.1, h * 0.82), "roof_tin", 0.0, rot=(0.45, 0, 0)))
+    # Tuyau qui court le long du mur.
+    o.append(cyl(0.035, h, (-w / 2 - 0.04, -0.1, h / 2), "copper", 8))
+    return finish(o, "zaun_shack", 40)
+
+
 def main():
     argv = sys.argv
     out = argv[argv.index("--") + 1] if "--" in argv else (argv[1] if len(argv) > 1 else "assets/models")
+    only = argv[argv.index("--") + 2:] if "--" in argv else argv[2:]
     os.makedirs(out, exist_ok=True)
+    # nom, fabrique, échelle du pinceau, portée de l'occlusion, rayon des arêtes
     builders = [
-        ("piltover_tower_dome.glb", lambda: piltover_tower("dome")),
-        ("piltover_tower_spire.glb", lambda: piltover_tower("spire")),
-        ("space_cup.glb", space_cup),
-        ("agent_figure.glb", agent_figure),
+        ("piltover_tower_dome", lambda: piltover_tower("dome"), 1.2, 0.5, 0.04),
+        ("piltover_tower_spire", lambda: piltover_tower("spire"), 1.2, 0.5, 0.04),
+        ("space_cup", space_cup, 3.0, 0.25, 0.02),
+        ("agent_figure", agent_figure, 6.0, 0.12, 0.012),
+        ("hexgate", hexgate, 1.5, 0.4, 0.03),
+        ("chem_vat", chem_vat, 3.0, 0.25, 0.015),
+        ("zaun_shack", zaun_shack, 4.0, 0.2, 0.015),
     ]
-    for fname, fn in builders:
+    for name, fn, sc, ao, er in builders:
+        if only and name not in only:
+            continue
         reset()
-        fn()
-        export(os.path.join(out, fname))
-        print("Modèle écrit :", os.path.join(out, fname))
+        obj = fn()
+        bake_paint(obj, name, 1024, sc, ao, er)
+        export(os.path.join(out, name + ".glb"))
+        print("Modèle écrit :", os.path.join(out, name + ".glb"))
 
 
 if __name__ == "__main__":

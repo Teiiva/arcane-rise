@@ -406,23 +406,29 @@ func _build_piltover() -> void:
 		_spire(d, Vector3(x, 2.7, -10.6), 0.55, 5.2, blue)
 	for x in [-1.6, 1.6]:
 		_spire(d, Vector3(x, 2.7, -10.9), 0.4, 6.0, _marble)
-	var gate := MeshInstance3D.new()
-	var tm := TorusMesh.new()
-	tm.inner_radius = 1.75
-	tm.outer_radius = 2.15
-	tm.rings = 48
-	tm.ring_segments = 10
-	gate.mesh = tm
-	gate.rotation.x = PI / 2.0
-	gate.position = Vector3(0, 5.5, -10.0)
-	gate.material_override = _gold
-	d.add_child(gate)
-	var core := _cyl(d, 1.75, 1.75, 0.08, gate.position, ArcaneStyle.glow(ArcaneStyle.HEX_BLUE, 2.2), 40)
-	core.rotation.x = PI / 2.0
-	for i in 8:
-		var spoke := _box(d, Vector3(0.08, 3.4, 0.1), gate.position + Vector3(0, 0, 0.06), _gold)
-		spoke.rotation.z = PI * i / 8.0
-	_cyl(d, 0.32, 0.32, 0.12, gate.position + Vector3(0, 0, 0.08), _gold, 16).rotation.x = PI / 2.0
+	if ModelLibrary.has("hexgate"):
+		var hg := ModelLibrary.instance("hexgate")
+		hg.position = Vector3(0, 5.5, -10.0)
+		hg.scale = Vector3.ONE * 0.95
+		d.add_child(hg)
+	else:
+		var gate := MeshInstance3D.new()
+		var tm := TorusMesh.new()
+		tm.inner_radius = 1.75
+		tm.outer_radius = 2.15
+		tm.rings = 48
+		tm.ring_segments = 10
+		gate.mesh = tm
+		gate.rotation.x = PI / 2.0
+		gate.position = Vector3(0, 5.5, -10.0)
+		gate.material_override = _gold
+		d.add_child(gate)
+		var core := _cyl(d, 1.75, 1.75, 0.08, gate.position, ArcaneStyle.glow(ArcaneStyle.HEX_BLUE, 2.2), 40)
+		core.rotation.x = PI / 2.0
+		for i in 8:
+			var spoke := _box(d, Vector3(0.08, 3.4, 0.1), gate.position + Vector3(0, 0, 0.06), _gold)
+			spoke.rotation.z = PI * i / 8.0
+		_cyl(d, 0.32, 0.32, 0.12, gate.position + Vector3(0, 0, 0.08), _gold, 16).rotation.x = PI / 2.0
 	# Bannières bleues du Conseil.
 	for x in [-4.6, -3.8, 3.8, 4.6]:
 		_box(d, Vector3(0.5, 1.4, 0.04), Vector3(x, 4.4, -9.85), blue)
@@ -527,6 +533,14 @@ func _build_zaun() -> void:
 		var z := _rng.randf_range(6.8, 8.4)
 		var hh := _rng.randf_range(0.5, 1.0)
 		z = _rng.randf_range(7.4, 8.4)
+		if ModelLibrary.has("zaun_shack"):
+			var roof_mat: ShaderMaterial = (teal if left else awning[i % 3]).duplicate()
+			var sh := ModelLibrary.instance("zaun_shack", {"roof_tin": roof_mat})
+			sh.position = Vector3(x, 0, z)
+			sh.scale = Vector3(1.0, hh / 0.9 + 0.2, 1.0)
+			sh.rotation.y = _rng.randf_range(-0.15, 0.15)
+			d.add_child(sh)
+			continue
 		_box(d, Vector3(0.9, hh, 0.7), Vector3(x, hh * 0.5, z), shack)
 		var roof := _cyl(d, 0.0, 0.62, 0.45, Vector3(x, hh + 0.22, z), teal if left else awning[i % 3], 4)
 		roof.rotation.y = PI / 4.0
@@ -557,6 +571,12 @@ func _build_zaun() -> void:
 
 
 func _vat(parent: Node3D, base: Vector3, col: Color) -> void:
+	if ModelLibrary.has("chem_vat"):
+		var v := ModelLibrary.instance("chem_vat", {"chem_glass": ArcaneStyle.glow(col.darkened(0.2), 1.4)})
+		v.position = base
+		v.rotation.y = _rng.randf_range(-PI, PI)
+		parent.add_child(v)
+		return
 	var copper := ArcaneStyle.bronze(ArcaneStyle.COPPER)
 	_cyl(parent, 0.55, 0.6, 0.2, base + Vector3(0, 0.1, 0), copper, 14)
 	_cyl(parent, 0.45, 0.45, 1.3, base + Vector3(0, 0.85, 0), ArcaneStyle.glow(col.darkened(0.2), 1.4), 14)

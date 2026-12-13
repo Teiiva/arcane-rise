@@ -6,3 +6,5 @@ export_presets.cfg
 # OS
 .DS_Store
 Thumbs.db
+# Textures extraites des .glb par l’import de Godot (régénérées)
+assets/models/*_paint.png

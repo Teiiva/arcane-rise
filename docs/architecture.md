@@ -120,12 +120,17 @@ Tests et captures :
 ## Modèles 3D sculptés (`assets/models`)
 
 Les modèles sont générés par script dans Blender : `tools/blender/build_models.py`
-(tour de Piltover à dôme ou à flèche, coupelle d'emplacement avec écu, figurine d'Agent).
+(tour de Piltover à dôme ou à flèche, coupelle d'emplacement avec écu, figurine d'Agent,
+Hexgate, cuve de chimie, baraque de Zaun). Chaque modèle reçoit une carte de peinture cuite
+avec Cycles (R pinceau, G creux, B arêtes) que le shader peint lit pour teinter les creux en
+violet et éclaircir les arêtes. `python tools/blender/build_models.py assets/models hexgate`
+ne refait qu'un modèle (environ une minute par modèle).
 Pour les régénérer : `pip install bpy` (module Blender pour Python 3.13) puis
 `python tools/blender/build_models.py assets/models`, et `godot --headless --import`.
 
 Les `.glb` ne portent que des **noms** de matériaux (`marble`, `gold`, `window`, `blue_roof`,
-`bronze`, `cup_body`, `cup_inner`, `shield_field`, `robe`). `src/view3d/model_library.gd`
+`bronze`, `copper`, `iron`, `rust_wall`, `roof_tin`, `chem_glass`, `hex_glow`, `neon`, `cup_body`,
+`cup_inner`, `shield_field`, `robe`). `src/view3d/model_library.gd`
 remplace chaque surface par le matériau ArcaneStyle du même nom, pour garder le rendu peint ;
 la couleur de zone et la couleur du joueur sont passées par l'appelant. Si un modèle manque,
 `BoardBuilder`, `SpaceTile` et `Pieces` retombent sur les formes procédurales.

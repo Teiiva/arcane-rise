@@ -80,3 +80,38 @@ Le champ `view` du JSON est libre et ignoré par le moteur : modèles 3D, VFX, s
 - Un emplacement bloqué par une carte l'est pour les adversaires jusqu'à la fin de la manche.
 - Les piles de Réserve à coût 0 (Hexgates) ne s'achètent pas ; elles s'obtiennent par leur emplacement.
 - L'ordre des zones Révélation n'est demandé que s'il peut changer quelque chose (une carte fait autre chose que des gains simples).
+
+## Le plateau 3D (`scenes/plateau_3d.tscn`, scène principale)
+
+| Fichier | Rôle |
+| --- | --- |
+| `src/view3d/board_view.gd` | Racine : lance la partie, écoute `Game.event`, synchronise les pièces 3D, gère les clics. |
+| `src/view3d/board_builder.gd` | Construit tout le monde : Piltover (haut), Zaun (bas), gouffre, arène du Conflit, 22 emplacements, pistes d'Influence et de PV, lumières, ciel, passe peinture. |
+| `src/view3d/space_tile.gd` | Un emplacement : dalle, textes, surbrillance cliquable, drapeau de Contrôle, cristaux de Surcharge, sceau de blocage. |
+| `src/view3d/pieces.gd` | Agents, troupes, disques d'Influence, marqueurs de PV, jetons d'Alliance, Mercenaire. |
+| `src/view3d/board_hud.gd` | Interface 2D : mise en place, bandeau Conflit, joueurs, Marché du Pont, journal, main, choix. |
+| `src/view3d/camera_rig.gd` | Caméra orbitale et vues prédéfinies. |
+| `src/view3d/arcane_style.gd` | Palette (or et bleu de Piltover, vert et violet de Zaun) et fabrique de matériaux. |
+| `src/view3d/shaders/arcane_toon.gdshader` | Matériau peint : ombres en aplats teintées, coups de pinceau procéduraux, liseré, reflet net. |
+| `src/view3d/shaders/painterly_post.gdshader` | Passe plein écran : filtre de Kuwahara (peinture), traits d'encre, étalonnage, grain, vignette. |
+| `src/view3d/shaders/painted_sky.gdshader` | Ciel peint. |
+
+Principe : chaque événement du moteur relance une synchronisation « état → pièces » qui n'anime que ce
+qui a changé (Agent qui saute sur son emplacement, troupes qui passent du poste de garde à l'arène,
+disques qui montent sur les pistes...). Aucune animation ne bloque le moteur.
+
+Les choix passent par le même `UIDecider` que la table 2D. Si la question porte sur un emplacement
+(`context.kind == "space"`), les emplacements possibles s'allument et se cliquent ; si elle porte sur
+une carte (`"card"`), les cartes jouables de la main s'allument.
+
+Aucun modèle ni texture externe : tout est généré. Pour remplacer une forme par un modèle, ajouter le
+modèle sous le nœud concerné (`Board/Spaces/<id>`...) ou modifier la fonction de `pieces.gd`.
+
+Commandes : clic droit glissé pour tourner, molette pour zoomer, ZQSD/WASD ou clic milieu pour se déplacer,
+1 à 4 pour les vues (ensemble, Piltover, Zaun, Conflit), F2 pour couper la passe peinture (comparaison), F3 pour le journal.
+La table 2D reste accessible depuis l'écran de mise en place.
+
+Tests et captures :
+- `godot --headless --script res://tests/board3d_test.gd` : clic sur chaque emplacement, partie complète en autoplay,
+  pièces 3D cohérentes avec le moteur.
+- `godot res://scenes/plateau_3d.tscn -- --autoplay --view=piltover --capture=capture.png --wait=6 [--nohud]` : image du rendu.

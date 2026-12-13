@@ -1,0 +1,5599 @@
+{
+ "meta": {
+  "game": "Arcane Rise",
+  "version": "0.1.0",
+  "date": "2026-12-13",
+  "lang": "fr",
+  "how_to_extend": "Toute clé inconnue est ignorée par le moteur. 'view' est libre (modèles 3D, VFX, sons, animations). 'script' = chemin d'un script Godot qui remplace ou complète les effets de la carte. Ajoutez vos propres ops/conditions dans 'vocab' et codez leur gestionnaire."
+ },
+ "vocab": {
+  "resources": {
+   "coin": {
+    "fr": "Pièces"
+   },
+   "hextech": {
+    "fr": "Hextech"
+   },
+   "shimmer": {
+    "fr": "Shimmer"
+   },
+   "reputation": {
+    "fr": "Réputation"
+   },
+   "sword": {
+    "fr": "Gants de Vi"
+   },
+   "vp": {
+    "fr": "PV"
+   }
+  },
+  "factions": {
+   "noxus": {
+    "fr": "Noxus"
+   },
+   "academy": {
+    "fr": "Académie hextech"
+   },
+   "black_rose": {
+    "fr": "Rose Noire"
+   },
+   "chem_barons": {
+    "fr": "Barons de la Chimie"
+   }
+  },
+  "zones": {
+   "noxus": {
+    "fr": "Noxus"
+   },
+   "academy": {
+    "fr": "Académie hextech"
+   },
+   "black_rose": {
+    "fr": "Rose Noire"
+   },
+   "chem_barons": {
+    "fr": "Barons de la Chimie"
+   },
+   "council": {
+    "fr": "Conseil de Piltover"
+   },
+   "zaun": {
+    "fr": "Zaun"
+   },
+   "smuggling": {
+    "fr": "Contrebande"
+   }
+  },
+  "ops": {
+   "gain": "Gagner {n} de la ressource {res}. res=sword ajoute de la force (Gant de Vi), res=vp des PV.",
+   "pay": "Payer {n} {res}. N'apparaît que dans un 'cost'.",
+   "pay_then": "Coût optionnel → effets. Si le joueur ne peut ou ne veut pas payer, rien ne se passe.",
+   "draw": "Piocher {n} cartes (remélanger la défausse si le deck est vide).",
+   "draw_rune": "Piocher {n} cartes Rune.",
+   "recruit": "Recruter {n} troupes dans le poste de garde.",
+   "deploy": "Déployer jusqu'à {max} troupes (ou 'any') depuis {from} vers le Conflit.",
+   "retreat": "Replier jusqu'à {max} troupes (ou 'any') du Conflit vers le poste de garde.",
+   "influence": "+{n} Influence chez {faction} ; faction='any' = au choix (une seule Faction).",
+   "lose_influence": "Perdre {n} Influence chez {faction} ('any' = au choix).",
+   "trash": "Détruire une carte (target='card' : main, défausse ou en jeu ; 'self' : cette carte).",
+   "discard": "Défausser {n} cartes de sa main (au choix du joueur).",
+   "lose_troop": "Perdre {n} troupes depuis {from} ('garrison' ou 'conflict') ; elles retournent en réserve.",
+   "choose": "Choisir {pick} option(s) différente(s) parmi options (chaque option = liste d'effets).",
+   "if": "Si cond est vraie, résoudre then.",
+   "each_opponent": "Chaque adversaire, dans l'ordre du tour depuis votre gauche, résout do.",
+   "control": "Poser son marqueur Contrôle sur l'emplacement {space}.",
+   "custom": "Effet unique : le moteur appelle le gestionnaire {id} avec params. C'est là que vous écrivez votre propre code."
+  },
+  "conditions": {
+   "alliance": "Détenir le jeton Alliance de {faction} ('any' = au moins une).",
+   "bond": "Lien : avoir en jeu une autre carte de la Faction {faction}.",
+   "influence_at_least": "Avoir au moins {n} Influence chez {faction}.",
+   "has_council_seat": "Avoir posé son jeton Conseiller (Siège au Conseil).",
+   "custom": "Condition unique : gestionnaire {id}."
+  },
+  "triggers": {
+   "agent": "Zone Agent : résolue pendant un tour Agent où la carte est jouée.",
+   "reveal": "Zone Révélation : résolue au tour Révélation.",
+   "acquire": "Résolu une fois, à l'achat.",
+   "trashed": "Résolu quand la carte est détruite par un autre effet.",
+   "play": "Runes : effet au moment où on la joue (voir rune_type et timing)."
+  }
+ },
+ "factions": [
+  {
+   "id": "noxus",
+   "name": "Noxus",
+   "reward_at_4": [
+    {
+     "op": "recruit",
+     "n": 2
+    }
+   ],
+   "alliance_vp": 1
+  },
+  {
+   "id": "academy",
+   "name": "L'Académie hextech",
+   "reward_at_4": [
+    {
+     "op": "gain",
+     "res": "coin",
+     "n": 3
+    }
+   ],
+   "alliance_vp": 1
+  },
+  {
+   "id": "black_rose",
+   "name": "La Rose Noire",
+   "reward_at_4": [
+    {
+     "op": "draw_rune",
+     "n": 1
+    }
+   ],
+   "alliance_vp": 1
+  },
+  {
+   "id": "chem_barons",
+   "name": "Les Barons de la Chimie",
+   "reward_at_4": [
+    {
+     "op": "gain",
+     "res": "shimmer",
+     "n": 1
+    }
+   ],
+   "alliance_vp": 1
+  }
+ ],
+ "board_spaces": [
+  {
+   "id": "pacte_noxien",
+   "name": "Pacte noxien",
+   "zone": "noxus",
+   "agent_icon": "noxus",
+   "combat": false,
+   "cost": [
+    {
+     "op": "pay",
+     "res": "hextech",
+     "n": 4
+    }
+   ],
+   "requirement": null,
+   "once_per_game": false,
+   "faction_influence": true,
+   "maker": null,
+   "control_bonus": null,
+   "effects": [
+    {
+     "op": "gain",
+     "res": "coin",
+     "n": 5
+    },
+    {
+     "op": "recruit",
+     "n": 2
+    },
+    {
+     "op": "draw_rune",
+     "n": 1
+    }
+   ],
+   "text_fr": "+1 Influence chez Noxus, +5 Pièces, recrutez 2 troupes, piochez 1 Rune.",
+   "script": null,
+   "view": {
+    "anchor": "Board/Spaces/pacte_noxien"
+   }
+  },
+  {
+   "id": "soutien_noxien",
+   "name": "Soutien noxien",
+   "zone": "noxus",
+   "agent_icon": "noxus",
+   "combat": false,
+   "cost": [],
+   "requirement": null,
+   "once_per_game": false,
+   "faction_influence": true,
+   "maker": null,
+   "control_bonus": null,
+   "effects": [
+    {
+     "op": "gain",
+     "res": "coin",
+     "n": 2
+    }
+   ],
+   "text_fr": "+1 Influence chez Noxus, +2 Pièces.",
+   "script": null,
+   "view": {
+    "anchor": "Board/Spaces/soutien_noxien"
+   }
+  },
+  {
+   "id": "convoi_hextech",
+   "name": "Convoi hextech",
+   "zone": "academy",
+   "agent_icon": "academy",
+   "combat": true,
+   "cost": [
+    {
+     "op": "pay",
+     "res": "hextech",
+     "n": 6
+    }
+   ],
+   "requirement": null,
+   "once_per_game": false,
+   "faction_influence": true,
+   "maker": null,
+   "control_bonus": null,
+   "effects": [
+    {
+     "op": "recruit",
+     "n": 5
+    },
+    {
+     "op": "gain",
+     "res": "shimmer",
+     "n": 2
+    }
+   ],
+   "text_fr": "+1 Influence chez l'Académie hextech, recrutez 5 troupes, +2 Shimmer.",
+   "script": null,
+   "view": {
+    "anchor": "Board/Spaces/convoi_hextech"
+   }
+  },
+  {
+   "id": "salle_hexgates",
+   "name": "Salle des Hexgates",
+   "zone": "academy",
+   "agent_icon": "academy",
+   "combat": false,
+   "cost": [],
+   "requirement": null,
+   "once_per_game": false,
+   "faction_influence": true,
+   "maker": null,
+   "control_bonus": null,
+   "effects": [
+    {
+     "op": "custom",
+     "id": "gain_reserve_card",
+     "params": {
+      "card": "hexgates"
+     },
+     "text_fr": "acquérez 1 carte Hexgates"
+    }
+   ],
+   "text_fr": "+1 Influence chez l'Académie hextech, acquérez 1 carte Hexgates.",
+   "script": null,
+   "view": {
+    "anchor": "Board/Spaces/salle_hexgates"
+   }
+  },
+  {
+   "id": "rituels_rose",
+   "name": "Rituels de la Rose",
+   "zone": "black_rose",
+   "agent_icon": "black_rose",
+   "combat": false,
+   "cost": [
+    {
+     "op": "pay",
+     "res": "hextech",
+     "n": 2
+    }
+   ],
+   "requirement": null,
+   "once_per_game": false,
+   "faction_influence": true,
+   "maker": null,
+   "control_bonus": null,
+   "effects": [
+    {
+     "op": "pay_then",
+     "optional": true,
+     "cost": [
+      {
+       "op": "trash",
+       "target": "card",
+       "optional": true
+      }
+     ],
+     "then": [
+      {
+       "op": "draw",
+       "n": 2
+      }
+     ]
+    }
+   ],
+   "text_fr": "+1 Influence chez la Rose Noire, détruisez 1 carte puis piochez 2 cartes.",
+   "script": null,
+   "view": {
+    "anchor": "Board/Spaces/rituels_rose"
+   },
+   "note": "Détruire 1 carte pour piocher 2 cartes."
+  },
+  {
+   "id": "murmures_rose",
+   "name": "Murmures de la Rose",
+   "zone": "black_rose",
+   "agent_icon": "black_rose",
+   "combat": false,
+   "cost": [],
+   "requirement": null,
+   "once_per_game": false,
+   "faction_influence": true,
+   "maker": null,
+   "control_bonus": null,
+   "effects": [
+    {
+     "op": "draw_rune",
+     "n": 1
+    },
+    {
+     "op": "custom",
+     "id": "rune_steal",
+     "params": {},
+     "text_fr": "chaque adversaire qui a 4 Runes ou plus vous en donne une au hasard"
+    }
+   ],
+   "text_fr": "+1 Influence chez la Rose Noire, piochez 1 Rune, chaque adversaire qui a 4 Runes ou plus vous en donne une au hasard.",
+   "script": null,
+   "view": {
+    "anchor": "Board/Spaces/murmures_rose"
+   }
+  },
+  {
+   "id": "hommes_de_main",
+   "name": "Hommes de main",
+   "zone": "chem_barons",
+   "agent_icon": "chem_barons",
+   "combat": true,
+   "cost": [
+    {
+     "op": "pay",
+     "res": "shimmer",
+     "n": 1
+    }
+   ],
+   "requirement": null,
+   "once_per_game": false,
+   "faction_influence": true,
+   "maker": null,
+   "control_bonus": null,
+   "effects": [
+    {
+     "op": "recruit",
+     "n": 2
+    }
+   ],
+   "text_fr": "+1 Influence chez les Barons de la Chimie, recrutez 2 troupes.",
+   "script": null,
+   "view": {
+    "anchor": "Board/Spaces/hommes_de_main"
+   }
+  },
+  {
+   "id": "distillerie",
+   "name": "Distillerie",
+   "zone": "chem_barons",
+   "agent_icon": "chem_barons",
+   "combat": true,
+   "cost": [],
+   "requirement": null,
+   "once_per_game": false,
+   "faction_influence": true,
+   "maker": null,
+   "control_bonus": null,
+   "effects": [
+    {
+     "op": "gain",
+     "res": "shimmer",
+     "n": 1
+    }
+   ],
+   "text_fr": "+1 Influence chez les Barons de la Chimie, +1 Shimmer.",
+   "script": null,
+   "view": {
+    "anchor": "Board/Spaces/distillerie"
+   }
+  },
+  {
+   "id": "tribune_conseil",
+   "name": "Tribune du Conseil",
+   "zone": "council",
+   "agent_icon": "council",
+   "combat": false,
+   "cost": [],
+   "requirement": null,
+   "once_per_game": false,
+   "faction_influence": false,
+   "maker": null,
+   "control_bonus": null,
+   "effects": [
+    {
+     "op": "recruit",
+     "n": 1
+    },
+    {
+     "op": "custom",
+     "id": "reputation_on_reveal_if_agent_here",
+     "params": {
+      "n": 1
+     },
+     "text_fr": "+1 Réputation à votre tour Révélation si votre Agent est ici"
+    }
+   ],
+   "text_fr": "Recrutez 1 troupe, +1 Réputation à votre tour Révélation si votre Agent est ici.",
+   "script": null,
+   "view": {
+    "anchor": "Board/Spaces/tribune_conseil"
+   }
+  },
+  {
+   "id": "siege_conseil",
+   "name": "Siège au Conseil",
+   "zone": "council",
+   "agent_icon": "council",
+   "combat": false,
+   "cost": [
+    {
+     "op": "pay",
+     "res": "coin",
+     "n": 5
+    }
+   ],
+   "requirement": null,
+   "once_per_game": true,
+   "faction_influence": false,
+   "maker": null,
+   "control_bonus": null,
+   "effects": [
+    {
+     "op": "custom",
+     "id": "place_councilor",
+     "params": {
+      "n": 2
+     },
+     "text_fr": "posez votre jeton Conseiller : +2 Réputation à chacun de vos tours Révélation jusqu'à la fin de la partie"
+    }
+   ],
+   "text_fr": "Posez votre jeton Conseiller : +2 Réputation à chacun de vos tours Révélation jusqu'à la fin de la partie.",
+   "script": null,
+   "view": {
+    "anchor": "Board/Spaces/siege_conseil"
+   }
+  },
+  {
+   "id": "le_mercenaire",
+   "name": "Le Mercenaire",
+   "zone": "council",
+   "agent_icon": "council",
+   "combat": false,
+   "cost": [
+    {
+     "op": "pay",
+     "res": "coin",
+     "n": 2
+    }
+   ],
+   "requirement": null,
+   "once_per_game": false,
+   "faction_influence": false,
+   "maker": null,
+   "control_bonus": null,
+   "effects": [
+    {
+     "op": "draw",
+     "n": 1
+    },
+    {
+     "op": "custom",
+     "id": "take_mercenary",
+     "params": {},
+     "text_fr": "prenez le Mercenaire s'il est là (Agent en plus cette manche)"
+    }
+   ],
+   "text_fr": "Piochez 1 carte, prenez le Mercenaire s'il est là (Agent en plus cette manche).",
+   "script": null,
+   "view": {
+    "anchor": "Board/Spaces/le_mercenaire"
+   }
+  },
+  {
+   "id": "lever_troupes",
+   "name": "Lever des troupes",
+   "zone": "council",
+   "agent_icon": "council",
+   "combat": false,
+   "cost": [
+    {
+     "op": "pay",
+     "res": "coin",
+     "n": 4
+    }
+   ],
+   "requirement": null,
+   "once_per_game": false,
+   "faction_influence": false,
+   "maker": null,
+   "control_bonus": null,
+   "effects": [
+    {
+     "op": "recruit",
+     "n": 4
+    }
+   ],
+   "text_fr": "Recrutez 4 troupes.",
+   "script": null,
+   "view": {
+    "anchor": "Board/Spaces/lever_troupes"
+   }
+  },
+  {
+   "id": "support",
+   "name": "Support",
+   "zone": "council",
+   "agent_icon": "council",
+   "combat": false,
+   "cost": [
+    {
+     "op": "pay",
+     "res": "coin",
+     "n": 8
+    }
+   ],
+   "requirement": null,
+   "once_per_game": true,
+   "faction_influence": false,
+   "maker": null,
+   "control_bonus": null,
+   "effects": [
+    {
+     "op": "custom",
+     "id": "gain_third_agent",
+     "params": {},
+     "text_fr": "gagnez votre Support (3e Agent) pour le reste de la partie, dès cette manche"
+    }
+   ],
+   "text_fr": "Gagnez votre Support (3e Agent) pour le reste de la partie, dès cette manche.",
+   "script": null,
+   "view": {
+    "anchor": "Board/Spaces/support"
+   }
+  },
+  {
+   "id": "dernier_arret",
+   "name": "Le Dernier Arrêt",
+   "zone": "zaun",
+   "agent_icon": "zaun",
+   "combat": true,
+   "cost": [],
+   "requirement": null,
+   "once_per_game": false,
+   "faction_influence": false,
+   "maker": null,
+   "control_bonus": {
+    "res": "coin",
+    "n": 1
+   },
+   "effects": [
+    {
+     "op": "recruit",
+     "n": 1
+    },
+    {
+     "op": "draw",
+     "n": 1
+    }
+   ],
+   "text_fr": "Recrutez 1 troupe, piochez 1 carte.",
+   "script": null,
+   "view": {
+    "anchor": "Board/Spaces/dernier_arret"
+   }
+  },
+  {
+   "id": "puisards",
+   "name": "Les Puisards",
+   "zone": "zaun",
+   "agent_icon": "zaun",
+   "combat": true,
+   "cost": [],
+   "requirement": null,
+   "once_per_game": false,
+   "faction_influence": false,
+   "maker": null,
+   "control_bonus": {
+    "res": "coin",
+    "n": 1
+   },
+   "effects": [
+    {
+     "op": "recruit",
+     "n": 1
+    },
+    {
+     "op": "draw_rune",
+     "n": 1
+    }
+   ],
+   "text_fr": "Recrutez 1 troupe, piochez 1 Rune.",
+   "script": null,
+   "view": {
+    "anchor": "Board/Spaces/puisards"
+   }
+  },
+  {
+   "id": "labo_singed",
+   "name": "Laboratoire de Singed",
+   "zone": "zaun",
+   "agent_icon": "zaun",
+   "combat": true,
+   "cost": [
+    {
+     "op": "pay",
+     "res": "shimmer",
+     "n": 2
+    }
+   ],
+   "requirement": null,
+   "once_per_game": false,
+   "faction_influence": false,
+   "maker": null,
+   "control_bonus": null,
+   "effects": [
+    {
+     "op": "draw",
+     "n": 3
+    }
+   ],
+   "text_fr": "Piochez 3 cartes.",
+   "script": null,
+   "view": {
+    "anchor": "Board/Spaces/labo_singed"
+   }
+  },
+  {
+   "id": "planque_barons",
+   "name": "La Planque des Barons",
+   "zone": "zaun",
+   "agent_icon": "zaun",
+   "combat": true,
+   "cost": [],
+   "requirement": {
+    "type": "influence_at_least",
+    "faction": "chem_barons",
+    "n": 2
+   },
+   "once_per_game": false,
+   "faction_influence": false,
+   "maker": null,
+   "control_bonus": null,
+   "effects": [
+    {
+     "op": "recruit",
+     "n": 1
+    },
+    {
+     "op": "gain",
+     "res": "shimmer",
+     "n": 1
+    }
+   ],
+   "text_fr": "Recrutez 1 troupe, +1 Shimmer.",
+   "script": null,
+   "view": {
+    "anchor": "Board/Spaces/planque_barons"
+   }
+  },
+  {
+   "id": "profondeurs",
+   "name": "Les Profondeurs",
+   "zone": "smuggling",
+   "agent_icon": "smuggling",
+   "combat": true,
+   "cost": [
+    {
+     "op": "pay",
+     "res": "shimmer",
+     "n": 2
+    }
+   ],
+   "requirement": null,
+   "once_per_game": false,
+   "faction_influence": false,
+   "maker": true,
+   "control_bonus": null,
+   "effects": [
+    {
+     "op": "custom",
+     "id": "harvest",
+     "params": {
+      "base": 3
+     },
+     "text_fr": "+3 Hextech, plus le bonus de Surcharge accumulé"
+    }
+   ],
+   "text_fr": "+3 Hextech, plus le bonus de Surcharge accumulé.",
+   "script": null,
+   "view": {
+    "anchor": "Board/Spaces/profondeurs"
+   }
+  },
+  {
+   "id": "fosses",
+   "name": "Les Fosses",
+   "zone": "smuggling",
+   "agent_icon": "smuggling",
+   "combat": true,
+   "cost": [
+    {
+     "op": "pay",
+     "res": "shimmer",
+     "n": 1
+    }
+   ],
+   "requirement": null,
+   "once_per_game": false,
+   "faction_influence": false,
+   "maker": true,
+   "control_bonus": null,
+   "effects": [
+    {
+     "op": "custom",
+     "id": "harvest",
+     "params": {
+      "base": 2
+     },
+     "text_fr": "+2 Hextech, plus le bonus de Surcharge accumulé"
+    }
+   ],
+   "text_fr": "+2 Hextech, plus le bonus de Surcharge accumulé.",
+   "script": null,
+   "view": {
+    "anchor": "Board/Spaces/fosses"
+   }
+  },
+  {
+   "id": "usines_chimiques",
+   "name": "Les Usines chimiques",
+   "zone": "smuggling",
+   "agent_icon": "smuggling",
+   "combat": true,
+   "cost": [],
+   "requirement": null,
+   "once_per_game": false,
+   "faction_influence": false,
+   "maker": true,
+   "control_bonus": {
+    "res": "hextech",
+    "n": 1
+   },
+   "effects": [
+    {
+     "op": "custom",
+     "id": "harvest",
+     "params": {
+      "base": 1
+     },
+     "text_fr": "+1 Hextech, plus le bonus de Surcharge accumulé"
+    }
+   ],
+   "text_fr": "+1 Hextech, plus le bonus de Surcharge accumulé.",
+   "script": null,
+   "view": {
+    "anchor": "Board/Spaces/usines_chimiques"
+   }
+  },
+  {
+   "id": "ecouler_hextech",
+   "name": "Écouler de l'Hextech",
+   "zone": "smuggling",
+   "agent_icon": "smuggling",
+   "combat": false,
+   "cost": [],
+   "requirement": null,
+   "once_per_game": false,
+   "faction_influence": false,
+   "maker": null,
+   "control_bonus": null,
+   "effects": [
+    {
+     "op": "choose",
+     "pick": 1,
+     "options": [
+      [
+       {
+        "op": "pay_then",
+        "optional": true,
+        "cost": [
+         {
+          "op": "pay",
+          "res": "hextech",
+          "n": 2
+         }
+        ],
+        "then": [
+         {
+          "op": "gain",
+          "res": "coin",
+          "n": 6
+         }
+        ]
+       }
+      ],
+      [
+       {
+        "op": "pay_then",
+        "optional": true,
+        "cost": [
+         {
+          "op": "pay",
+          "res": "hextech",
+          "n": 3
+         }
+        ],
+        "then": [
+         {
+          "op": "gain",
+          "res": "coin",
+          "n": 8
+         }
+        ]
+       }
+      ],
+      [
+       {
+        "op": "pay_then",
+        "optional": true,
+        "cost": [
+         {
+          "op": "pay",
+          "res": "hextech",
+          "n": 4
+         }
+        ],
+        "then": [
+         {
+          "op": "gain",
+          "res": "coin",
+          "n": 10
+         }
+        ]
+       }
+      ],
+      [
+       {
+        "op": "pay_then",
+        "optional": true,
+        "cost": [
+         {
+          "op": "pay",
+          "res": "hextech",
+          "n": 5
+         }
+        ],
+        "then": [
+         {
+          "op": "gain",
+          "res": "coin",
+          "n": 12
+         }
+        ]
+       }
+      ]
+     ]
+    }
+   ],
+   "text_fr": "Payez 2, 3, 4 ou 5 Hextech → +6, 8, 10 ou 12 Pièces (un seul échange).",
+   "script": null,
+   "view": {
+    "anchor": "Board/Spaces/ecouler_hextech"
+   },
+   "note": "Coût variable : un seul échange par visite."
+  },
+  {
+   "id": "contrat_piltover",
+   "name": "Contrat de Piltover",
+   "zone": "smuggling",
+   "agent_icon": "smuggling",
+   "combat": false,
+   "cost": [],
+   "requirement": null,
+   "once_per_game": false,
+   "faction_influence": false,
+   "maker": null,
+   "control_bonus": null,
+   "effects": [
+    {
+     "op": "gain",
+     "res": "coin",
+     "n": 3
+    }
+   ],
+   "text_fr": "+3 Pièces.",
+   "script": null,
+   "view": {
+    "anchor": "Board/Spaces/contrat_piltover"
+   }
+  }
+ ],
+ "champions": [
+  {
+   "id": "mel",
+   "name": "Mel Medarda",
+   "camp": "noxus",
+   "troop_name": "Soldats noxiens",
+   "complexity": 1,
+   "passive": {
+    "name": "Négociatrice impitoyable",
+    "text_fr": "Chaque fois que vous payez en Pièces le coût imprimé d'un emplacement, piochez 1 carte.",
+    "hook": {
+     "on": "pay_space_cost",
+     "res": "coin",
+     "do": [
+      {
+       "op": "draw",
+       "n": 1
+      }
+     ]
+    }
+   },
+   "ultimate": {
+    "name": "Ultime",
+    "effects": [
+     {
+      "op": "gain",
+      "res": "coin",
+      "n": 1
+     }
+    ],
+    "text_fr": "+1 Pièce."
+   },
+   "script": null,
+   "view": {}
+  },
+  {
+   "id": "ambessa",
+   "name": "Ambessa Medarda",
+   "camp": "noxus",
+   "troop_name": "Soldats noxiens",
+   "complexity": 2,
+   "passive": {
+    "name": "Partout chez elle",
+    "text_fr": "Les Agents adverses ne bloquent pas vos Agents sur les emplacements du Conseil de Piltover et de Zaun.",
+    "hook": {
+     "on": "placement_rule",
+     "ignore_blocking_in_zones": [
+      "council",
+      "zaun"
+     ]
+    }
+   },
+   "ultimate": {
+    "name": "Manipulation",
+    "effects": [
+     {
+      "op": "custom",
+      "id": "manipulate_market",
+      "params": {},
+      "text_fr": "Retirez une carte du Marché du Pont et remplacez-la ; pendant votre tour Révélation de cette manche, vous pouvez l'acquérir pour 1 Réputation de moins"
+     }
+    ],
+    "text_fr": "Retirez une carte du Marché du Pont et remplacez-la ; pendant votre tour Révélation de cette manche, vous pouvez l'acquérir pour 1 Réputation de moins."
+   },
+   "script": null,
+   "view": {}
+  },
+  {
+   "id": "jayce",
+   "name": "Jayce Talis",
+   "camp": "piltover",
+   "troop_name": "Pacifieurs",
+   "complexity": 1,
+   "passive": {
+    "name": "Prescience",
+    "text_fr": "Vous pouvez regarder la carte du dessus de votre deck à tout moment.",
+    "hook": {
+     "on": "always",
+     "peek_deck_top": true
+    }
+   },
+   "ultimate": {
+    "name": "Discipline",
+    "effects": [
+     {
+      "op": "draw",
+      "n": 1
+     }
+    ],
+    "text_fr": "Piochez 1 carte."
+   },
+   "script": null,
+   "view": {}
+  },
+  {
+   "id": "caitlyn",
+   "name": "Caitlyn Kiramman",
+   "camp": "piltover",
+   "troop_name": "Pacifieurs",
+   "complexity": 2,
+   "passive": {
+    "name": "Populaire au Conseil",
+    "text_fr": "Envoyer un Agent sur un emplacement du Conseil de Piltover vous coûte 1 Pièce de moins.",
+    "hook": {
+     "on": "space_cost_modifier",
+     "zone": "council",
+     "res": "coin",
+     "delta": -1
+    }
+   },
+   "ultimate": {
+    "name": "Diplomatie prudente",
+    "effects": [
+     {
+      "op": "pay_then",
+      "optional": true,
+      "cost": [
+       {
+        "op": "pay",
+        "res": "hextech",
+        "n": 1
+       }
+      ],
+      "then": [
+       {
+        "op": "custom",
+        "id": "influence_where_behind",
+        "params": {},
+        "text_fr": "+1 Influence chez une Faction où un adversaire a plus d'Influence que vous"
+       }
+      ]
+     }
+    ],
+    "text_fr": "Payez 1 Hextech → +1 Influence chez une Faction où un adversaire a plus d'Influence que vous."
+   },
+   "script": null,
+   "view": {}
+  },
+  {
+   "id": "ekko",
+   "name": "Ekko",
+   "camp": "lost_children",
+   "troop_name": "Feux volants",
+   "complexity": 1,
+   "passive": {
+    "name": "Fief des Bas-Fonds",
+    "text_fr": "Commencez la partie avec 1 Hextech et 1 Pièce en plus.",
+    "hook": {
+     "on": "setup",
+     "do": [
+      {
+       "op": "gain",
+       "res": "hextech",
+       "n": 1
+      },
+      {
+       "op": "gain",
+       "res": "coin",
+       "n": 1
+      }
+     ]
+    }
+   },
+   "ultimate": {
+    "name": "Brutalité",
+    "effects": [
+     {
+      "op": "choose",
+      "pick": 1,
+      "options": [
+       [
+        {
+         "op": "recruit",
+         "n": 1
+        }
+       ],
+       [
+        {
+         "op": "if",
+         "cond": {
+          "type": "alliance",
+          "faction": "any"
+         },
+         "then": [
+          {
+           "op": "recruit",
+           "n": 2
+          }
+         ]
+        }
+       ]
+      ]
+     }
+    ],
+    "text_fr": "Recrutez 1 troupe, ou 2 si vous détenez au moins une Alliance."
+   },
+   "script": null,
+   "view": {}
+  },
+  {
+   "id": "jinx",
+   "name": "Jinx",
+   "camp": "lost_children",
+   "troop_name": "Feux volants",
+   "complexity": 3,
+   "passive": {
+    "name": "Accro à l'Hextech",
+    "text_fr": "Obligatoire : quand vous récoltez de l'Hextech sur un emplacement à Surcharge, gagnez 1 Hextech de moins et piochez 1 carte.",
+    "hook": {
+     "on": "harvest",
+     "do": [
+      {
+       "op": "pay",
+       "res": "hextech",
+       "n": 1
+      },
+      {
+       "op": "draw",
+       "n": 1
+      }
+     ],
+     "mandatory": true
+    }
+   },
+   "ultimate": {
+    "name": "Réserve cachée",
+    "effects": [
+     {
+      "op": "gain",
+      "res": "shimmer",
+      "n": 1
+     }
+    ],
+    "text_fr": "+1 Shimmer."
+   },
+   "script": null,
+   "view": {}
+  },
+  {
+   "id": "viktor",
+   "name": "Viktor",
+   "camp": "zaun",
+   "troop_name": "Berserkers",
+   "complexity": 1,
+   "passive": {
+    "name": "Relations",
+    "text_fr": "Quand vous prenez le Siège au Conseil, gagnez 1 Influence chez la Faction de votre choix.",
+    "hook": {
+     "on": "space_taken",
+     "space": "siege_conseil",
+     "do": [
+      {
+       "op": "influence",
+       "faction": "any",
+       "n": 1
+      }
+     ]
+    }
+   },
+   "ultimate": {
+    "name": "Réserve d'Hextech",
+    "effects": [
+     {
+      "op": "gain",
+      "res": "hextech",
+      "n": 1
+     }
+    ],
+    "text_fr": "+1 Hextech."
+   },
+   "script": null,
+   "view": {}
+  },
+  {
+   "id": "silco",
+   "name": "Silco",
+   "camp": "zaun",
+   "troop_name": "Berserkers",
+   "complexity": 3,
+   "passive": {
+    "name": "Coup de maître",
+    "text_fr": "Après la mise en place, choisissez secrètement 2 Factions (jetons Bombe). La première fois que vous déployez 4 troupes ou plus dans le Conflit en un tour, révélez-les et gagnez 1 Influence chez chacune (une fois par partie).",
+    "hook": {
+     "on": "custom",
+     "id": "masterstroke_bombs"
+    }
+   },
+   "ultimate": {
+    "name": "Calcul",
+    "effects": [
+     {
+      "op": "pay_then",
+      "optional": true,
+      "cost": [
+       {
+        "op": "pay",
+        "res": "coin",
+        "n": 1
+       }
+      ],
+      "then": [
+       {
+        "op": "draw_rune",
+        "n": 1
+       }
+      ]
+     }
+    ],
+    "text_fr": "Payez 1 Pièce → piochez 1 Rune."
+   },
+   "script": null,
+   "view": {}
+  }
+ ],
+ "cards": {
+  "starter": [
+   {
+    "id": "plaidoyer_progres",
+    "name": "Plaidoyer pour le progrès",
+    "kind": "starter",
+    "copies": 2,
+    "cost": null,
+    "factions": [],
+    "agent_icons": [],
+    "effects": {
+     "reveal": [
+      {
+       "op": "gain",
+       "res": "reputation",
+       "n": 2
+      }
+     ]
+    },
+    "text_fr": {
+     "reveal": "+2 Réputation."
+    },
+    "script": null,
+    "view": {},
+    "verified": true
+   },
+   {
+    "id": "dague_silco",
+    "name": "Dague de Silco",
+    "kind": "starter",
+    "copies": 2,
+    "cost": null,
+    "factions": [],
+    "agent_icons": [
+     "council"
+    ],
+    "effects": {
+     "reveal": [
+      {
+       "op": "gain",
+       "res": "sword",
+       "n": 1
+      }
+     ]
+    },
+    "text_fr": {
+     "reveal": "+1 Gant de Vi."
+    },
+    "script": null,
+    "view": {},
+    "verified": true
+   },
+   {
+    "id": "diplomatie",
+    "name": "Diplomatie",
+    "kind": "starter",
+    "copies": 1,
+    "cost": null,
+    "factions": [],
+    "agent_icons": [
+     "noxus",
+     "academy",
+     "black_rose",
+     "chem_barons"
+    ],
+    "effects": {
+     "reveal": [
+      {
+       "op": "gain",
+       "res": "reputation",
+       "n": 1
+      }
+     ]
+    },
+    "text_fr": {
+     "reveal": "+1 Réputation."
+    },
+    "script": null,
+    "view": {},
+    "verified": true
+   },
+   {
+    "id": "l_academie",
+    "name": "L'Académie",
+    "kind": "starter",
+    "copies": 2,
+    "cost": null,
+    "factions": [],
+    "agent_icons": [
+     "smuggling"
+    ],
+    "effects": {
+     "reveal": [
+      {
+       "op": "gain",
+       "res": "reputation",
+       "n": 1
+      }
+     ]
+    },
+    "text_fr": {
+     "reveal": "+1 Réputation."
+    },
+    "script": null,
+    "view": {},
+    "verified": true
+   },
+   {
+    "id": "reperage",
+    "name": "Repérage",
+    "kind": "starter",
+    "copies": 1,
+    "cost": null,
+    "factions": [],
+    "agent_icons": [
+     "zaun"
+    ],
+    "effects": {
+     "reveal": [
+      {
+       "op": "gain",
+       "res": "reputation",
+       "n": 1
+      }
+     ]
+    },
+    "text_fr": {
+     "reveal": "+1 Réputation."
+    },
+    "script": null,
+    "view": {},
+    "verified": true
+   },
+   {
+    "id": "recherche_allies",
+    "name": "À la Recherche d'Alliés",
+    "kind": "starter",
+    "copies": 1,
+    "cost": null,
+    "factions": [],
+    "agent_icons": [
+     "noxus",
+     "academy",
+     "black_rose",
+     "chem_barons"
+    ],
+    "effects": {
+     "agent": [
+      {
+       "op": "trash",
+       "target": "self",
+       "optional": false
+      }
+     ]
+    },
+    "text_fr": {
+     "agent": "Détruisez cette carte."
+    },
+    "script": null,
+    "view": {},
+    "verified": true
+   },
+   {
+    "id": "ultime",
+    "name": "Ultime",
+    "kind": "starter",
+    "copies": 1,
+    "cost": null,
+    "factions": [],
+    "agent_icons": [
+     "council",
+     "zaun",
+     "smuggling"
+    ],
+    "effects": {
+     "agent": [
+      {
+       "op": "custom",
+       "id": "champion_ultimate",
+       "params": {},
+       "text_fr": "Activez la capacité Ultime de votre Champion"
+      }
+     ],
+     "reveal": [
+      {
+       "op": "gain",
+       "res": "reputation",
+       "n": 1
+      }
+     ]
+    },
+    "text_fr": {
+     "agent": "Activez la capacité Ultime de votre Champion.",
+     "reveal": "+1 Réputation."
+    },
+    "script": null,
+    "view": {},
+    "verified": true
+   }
+  ],
+  "reserve": [
+   {
+    "id": "contact_bas_fonds",
+    "name": "Contact des Bas-Fonds",
+    "kind": "reserve",
+    "copies": 8,
+    "cost": 2,
+    "factions": [
+     "chem_barons"
+    ],
+    "agent_icons": [
+     "council",
+     "zaun"
+    ],
+    "effects": {
+     "reveal": [
+      {
+       "op": "gain",
+       "res": "reputation",
+       "n": 2
+      }
+     ]
+    },
+    "text_fr": {
+     "reveal": "+2 Réputation."
+    },
+    "script": null,
+    "view": {},
+    "verified": true
+   },
+   {
+    "id": "hextech_doit_couler",
+    "name": "L'Hextech Doit Couler",
+    "kind": "reserve",
+    "copies": 10,
+    "cost": 9,
+    "factions": [],
+    "agent_icons": [],
+    "effects": {
+     "reveal": [
+      {
+       "op": "gain",
+       "res": "hextech",
+       "n": 1
+      }
+     ],
+     "acquire": [
+      {
+       "op": "gain",
+       "res": "vp",
+       "n": 1
+      }
+     ]
+    },
+    "text_fr": {
+     "reveal": "+1 Hextech.",
+     "acquire": "+1 PV."
+    },
+    "script": null,
+    "view": {},
+    "verified": true
+   },
+   {
+    "id": "hexgates",
+    "name": "Hexgates",
+    "kind": "reserve",
+    "copies": 6,
+    "cost": 0,
+    "factions": [],
+    "agent_icons": [
+     "noxus",
+     "academy",
+     "black_rose",
+     "chem_barons",
+     "council",
+     "zaun",
+     "smuggling"
+    ],
+    "effects": {
+     "agent": [
+      {
+       "op": "draw",
+       "n": 1
+      },
+      {
+       "op": "trash",
+       "target": "self",
+       "optional": false
+      }
+     ]
+    },
+    "text_fr": {
+     "agent": "Piochez 1 carte, détruisez cette carte."
+    },
+    "script": null,
+    "view": {},
+    "verified": true,
+    "note": "Ne s'achète pas : s'obtient seulement par l'emplacement Salle des Hexgates."
+   }
+  ],
+  "atout": [
+   {
+    "id": "recruteur_bas_fonds",
+    "name": "Recruteur des Bas-Fonds",
+    "kind": "atout",
+    "copies": 2,
+    "cost": 2,
+    "factions": [],
+    "agent_icons": [
+     "zaun"
+    ],
+    "effects": {
+     "agent": [
+      {
+       "op": "recruit",
+       "n": 1
+      }
+     ],
+     "reveal": [
+      {
+       "op": "gain",
+       "res": "reputation",
+       "n": 1
+      },
+      {
+       "op": "gain",
+       "res": "sword",
+       "n": 1
+      }
+     ]
+    },
+    "text_fr": {
+     "agent": "Recrutez 1 troupe.",
+     "reveal": "+1 Réputation, +1 Gant de Vi."
+    },
+    "script": null,
+    "view": {},
+    "verified": true
+   },
+   {
+    "id": "contrat_assassinat",
+    "name": "Contrat d'assassinat",
+    "kind": "atout",
+    "copies": 2,
+    "cost": 1,
+    "factions": [],
+    "agent_icons": [],
+    "effects": {
+     "reveal": [
+      {
+       "op": "gain",
+       "res": "coin",
+       "n": 1
+      },
+      {
+       "op": "gain",
+       "res": "sword",
+       "n": 1
+      }
+     ],
+     "trashed": [
+      {
+       "op": "gain",
+       "res": "coin",
+       "n": 4
+      }
+     ]
+    },
+    "text_fr": {
+     "reveal": "+1 Pièce, +1 Gant de Vi.",
+     "trashed": "+4 Pièces."
+    },
+    "script": null,
+    "view": {},
+    "verified": true,
+    "note": "Les 4 Pièces se gagnent quand une autre carte ou un effet détruit celle-ci ; elle ne peut pas se détruire elle-même pour ce gain."
+   },
+   {
+    "id": "initiee_rose_noire",
+    "name": "Initiée de la Rose Noire",
+    "kind": "atout",
+    "copies": 2,
+    "cost": 3,
+    "factions": [
+     "black_rose"
+    ],
+    "agent_icons": [
+     "council",
+     "zaun",
+     "smuggling"
+    ],
+    "effects": {
+     "agent": [
+      {
+       "op": "draw",
+       "n": 1
+      }
+     ],
+     "reveal": [
+      {
+       "op": "gain",
+       "res": "reputation",
+       "n": 1
+      }
+     ]
+    },
+    "text_fr": {
+     "agent": "Piochez 1 carte.",
+     "reveal": "+1 Réputation."
+    },
+    "script": null,
+    "view": {},
+    "verified": true
+   },
+   {
+    "id": "soeur_rose_noire",
+    "name": "Sœur de la Rose Noire",
+    "kind": "atout",
+    "copies": 3,
+    "cost": 3,
+    "factions": [
+     "black_rose"
+    ],
+    "agent_icons": [
+     "black_rose",
+     "council"
+    ],
+    "effects": {
+     "reveal": [
+      {
+       "op": "choose",
+       "pick": 1,
+       "options": [
+        [
+         {
+          "op": "gain",
+          "res": "reputation",
+          "n": 2
+         }
+        ],
+        [
+         {
+          "op": "gain",
+          "res": "sword",
+          "n": 2
+         }
+        ]
+       ]
+      }
+     ]
+    },
+    "text_fr": {
+     "reveal": "Au choix : +2 Réputation OU +2 Gants de Vi."
+    },
+    "script": null,
+    "view": {},
+    "verified": true
+   },
+   {
+    "id": "monte_charge_zaun",
+    "name": "Monte-charge de Zaun",
+    "kind": "atout",
+    "copies": 1,
+    "cost": 5,
+    "factions": [],
+    "agent_icons": [
+     "smuggling"
+    ],
+    "effects": {
+     "agent": [
+      {
+       "op": "custom",
+       "id": "double_base_harvest",
+       "params": {},
+       "text_fr": "Doublez l'Hextech de base (pas le bonus de Surcharge) que vous récoltez avec cet Agent"
+      }
+     ],
+     "reveal": [
+      {
+       "op": "gain",
+       "res": "reputation",
+       "n": 1
+      },
+      {
+       "op": "gain",
+       "res": "hextech",
+       "n": 1
+      }
+     ]
+    },
+    "text_fr": {
+     "agent": "Doublez l'Hextech de base (pas le bonus de Surcharge) que vous récoltez avec cet Agent.",
+     "reveal": "+1 Réputation, +1 Hextech."
+    },
+    "script": null,
+    "view": {},
+    "verified": true
+   },
+   {
+    "id": "vi",
+    "name": "Vi",
+    "kind": "atout",
+    "copies": 1,
+    "cost": 5,
+    "factions": [
+     "chem_barons"
+    ],
+    "agent_icons": [
+     "chem_barons",
+     "zaun",
+     "smuggling"
+    ],
+    "effects": {
+     "reveal": [
+      {
+       "op": "gain",
+       "res": "reputation",
+       "n": 2
+      },
+      {
+       "op": "retreat",
+       "max": "any"
+      }
+     ],
+     "acquire": [
+      {
+       "op": "gain",
+       "res": "shimmer",
+       "n": 1
+      }
+     ]
+    },
+    "text_fr": {
+     "reveal": "+2 Réputation, repliez autant de vos troupes que vous voulez.",
+     "acquire": "+1 Shimmer."
+    },
+    "script": null,
+    "view": {},
+    "verified": true
+   },
+   {
+    "id": "monopole_kiramman",
+    "name": "Monopole Kiramman",
+    "kind": "atout",
+    "copies": 1,
+    "cost": 8,
+    "factions": [],
+    "agent_icons": [],
+    "effects": {
+     "reveal": [
+      {
+       "op": "gain",
+       "res": "coin",
+       "n": 3
+      }
+     ],
+     "acquire": [
+      {
+       "op": "influence",
+       "faction": "noxus",
+       "n": 1
+      },
+      {
+       "op": "influence",
+       "faction": "academy",
+       "n": 1
+      },
+      {
+       "op": "influence",
+       "faction": "black_rose",
+       "n": 1
+      },
+      {
+       "op": "influence",
+       "faction": "chem_barons",
+       "n": 1
+      }
+     ]
+    },
+    "text_fr": {
+     "reveal": "+3 Pièces.",
+     "acquire": "+1 Influence chez Noxus, +1 Influence chez l'Académie hextech, +1 Influence chez la Rose Noire, +1 Influence chez les Barons de la Chimie."
+    },
+    "script": null,
+    "view": {},
+    "verified": true
+   },
+   {
+    "id": "lame_chimique",
+    "name": "Lame chimique",
+    "kind": "atout",
+    "copies": 1,
+    "cost": 3,
+    "factions": [
+     "chem_barons"
+    ],
+    "agent_icons": [
+     "chem_barons",
+     "smuggling"
+    ],
+    "effects": {
+     "agent": [
+      {
+       "op": "gain",
+       "res": "coin",
+       "n": 1
+      }
+     ],
+     "reveal": [
+      {
+       "op": "gain",
+       "res": "sword",
+       "n": 1
+      },
+      {
+       "op": "if",
+       "cond": {
+        "type": "bond",
+        "faction": "chem_barons"
+       },
+       "then": [
+        {
+         "op": "influence",
+         "faction": "chem_barons",
+         "n": 1
+        }
+       ]
+      }
+     ]
+    },
+    "text_fr": {
+     "agent": "+1 Pièce.",
+     "reveal": "+1 Gant de Vi ; Lien Barons de la Chimie (une autre carte Barons de la Chimie en jeu) : +1 Influence chez les Barons de la Chimie."
+    },
+    "script": null,
+    "view": {},
+    "verified": true
+   },
+   {
+    "id": "marcus",
+    "name": "Marcus, Pacifieur corrompu",
+    "kind": "atout",
+    "copies": 1,
+    "cost": 1,
+    "factions": [],
+    "agent_icons": [
+     "zaun"
+    ],
+    "effects": {
+     "agent": [
+      {
+       "op": "draw",
+       "n": 1
+      }
+     ],
+     "reveal": [
+      {
+       "op": "gain",
+       "res": "reputation",
+       "n": 1
+      }
+     ]
+    },
+    "text_fr": {
+     "agent": "Piochez 1 carte.",
+     "reveal": "+1 Réputation."
+    },
+    "script": null,
+    "view": {},
+    "verified": true
+   },
+   {
+    "id": "vander",
+    "name": "Vander",
+    "kind": "atout",
+    "copies": 1,
+    "cost": 4,
+    "factions": [],
+    "agent_icons": [
+     "zaun"
+    ],
+    "effects": {
+     "agent": [
+      {
+       "op": "pay_then",
+       "optional": true,
+       "cost": [
+        {
+         "op": "pay",
+         "res": "shimmer",
+         "n": 1
+        }
+       ],
+       "then": [
+        {
+         "op": "recruit",
+         "n": 1
+        },
+        {
+         "op": "draw",
+         "n": 1
+        }
+       ]
+      }
+     ],
+     "reveal": [
+      {
+       "op": "gain",
+       "res": "shimmer",
+       "n": 1
+      },
+      {
+       "op": "gain",
+       "res": "sword",
+       "n": 2
+      }
+     ]
+    },
+    "text_fr": {
+     "agent": "Payez 1 Shimmer → recrutez 1 troupe, piochez 1 carte.",
+     "reveal": "+1 Shimmer, +2 Gants de Vi."
+    },
+    "script": null,
+    "view": {},
+    "verified": true
+   },
+   {
+    "id": "garde_finn",
+    "name": "Garde rapprochée de Finn",
+    "kind": "atout",
+    "copies": 2,
+    "cost": 3,
+    "factions": [
+     "chem_barons"
+    ],
+    "agent_icons": [
+     "zaun",
+     "smuggling"
+    ],
+    "effects": {
+     "agent": [
+      {
+       "op": "trash",
+       "target": "card",
+       "optional": true
+      }
+     ],
+     "reveal": [
+      {
+       "op": "gain",
+       "res": "reputation",
+       "n": 1
+      },
+      {
+       "op": "if",
+       "cond": {
+        "type": "bond",
+        "faction": "chem_barons"
+       },
+       "then": [
+        {
+         "op": "gain",
+         "res": "sword",
+         "n": 3
+        }
+       ]
+      }
+     ]
+    },
+    "text_fr": {
+     "agent": "Vous pouvez détruire une carte.",
+     "reveal": "+1 Réputation ; Lien Barons de la Chimie (une autre carte Barons de la Chimie en jeu) : +3 Gants de Vi."
+    },
+    "script": null,
+    "view": {},
+    "verified": true
+   },
+   {
+    "id": "poigne_fer_noxienne",
+    "name": "Poigne de fer noxienne",
+    "kind": "atout",
+    "copies": 1,
+    "cost": 4,
+    "factions": [
+     "noxus"
+    ],
+    "agent_icons": [
+     "noxus",
+     "council"
+    ],
+    "effects": {
+     "agent": [
+      {
+       "op": "pay_then",
+       "optional": true,
+       "cost": [
+        {
+         "op": "pay",
+         "res": "coin",
+         "n": 2
+        }
+       ],
+       "then": [
+        {
+         "op": "choose",
+         "pick": 1,
+         "options": [
+          [
+           {
+            "op": "influence",
+            "faction": "academy",
+            "n": 1
+           }
+          ],
+          [
+           {
+            "op": "influence",
+            "faction": "black_rose",
+            "n": 1
+           }
+          ],
+          [
+           {
+            "op": "influence",
+            "faction": "chem_barons",
+            "n": 1
+           }
+          ]
+         ]
+        }
+       ]
+      }
+     ],
+     "reveal": [
+      {
+       "op": "if",
+       "cond": {
+        "type": "alliance",
+        "faction": "noxus"
+       },
+       "then": [
+        {
+         "op": "gain",
+         "res": "reputation",
+         "n": 4
+        }
+       ]
+      }
+     ]
+    },
+    "text_fr": {
+     "agent": "Payez 2 Pièces → au choix : +1 Influence chez l'Académie hextech OU +1 Influence chez la Rose Noire OU +1 Influence chez les Barons de la Chimie.",
+     "reveal": "Alliance Noxus : +4 Réputation."
+    },
+    "script": null,
+    "view": {},
+    "verified": true
+   },
+   {
+    "id": "campement_puisards",
+    "name": "Campement des Puisards",
+    "kind": "atout",
+    "copies": 2,
+    "cost": 4,
+    "factions": [
+     "chem_barons"
+    ],
+    "agent_icons": [
+     "smuggling"
+    ],
+    "effects": {
+     "agent": [
+      {
+       "op": "pay_then",
+       "optional": true,
+       "cost": [
+        {
+         "op": "pay",
+         "res": "hextech",
+         "n": 2
+        }
+       ],
+       "then": [
+        {
+         "op": "recruit",
+         "n": 3
+        }
+       ]
+      }
+     ],
+     "reveal": [
+      {
+       "op": "gain",
+       "res": "reputation",
+       "n": 2
+      },
+      {
+       "op": "gain",
+       "res": "sword",
+       "n": 1
+      }
+     ]
+    },
+    "text_fr": {
+     "agent": "Payez 2 Hextech → recrutez 3 troupes.",
+     "reveal": "+2 Réputation, +1 Gant de Vi."
+    },
+    "script": null,
+    "view": {},
+    "verified": true
+   },
+   {
+    "id": "experience_shimmer",
+    "name": "Expérience au Shimmer",
+    "kind": "atout",
+    "copies": 2,
+    "cost": 3,
+    "factions": [
+     "black_rose"
+    ],
+    "agent_icons": [
+     "council",
+     "zaun"
+    ],
+    "effects": {
+     "agent": [
+      {
+       "op": "trash",
+       "target": "card",
+       "optional": true
+      },
+      {
+       "op": "if",
+       "cond": {
+        "type": "bond",
+        "faction": "black_rose"
+       },
+       "then": [
+        {
+         "op": "gain",
+         "res": "hextech",
+         "n": 2
+        }
+       ]
+      }
+     ],
+     "reveal": [
+      {
+       "op": "gain",
+       "res": "reputation",
+       "n": 2
+      }
+     ]
+    },
+    "text_fr": {
+     "agent": "Vous pouvez détruire une carte ; Lien Rose Noire (une autre carte Rose Noire en jeu) : +2 Hextech.",
+     "reveal": "+2 Réputation."
+    },
+    "script": null,
+    "view": {},
+    "verified": true
+   },
+   {
+    "id": "administrateur_academie",
+    "name": "Administrateur de l'Académie",
+    "kind": "atout",
+    "copies": 2,
+    "cost": 2,
+    "factions": [
+     "academy"
+    ],
+    "agent_icons": [
+     "academy",
+     "smuggling"
+    ],
+    "effects": {
+     "agent": [
+      {
+       "op": "trash",
+       "target": "card",
+       "optional": true
+      }
+     ],
+     "reveal": [
+      {
+       "op": "gain",
+       "res": "reputation",
+       "n": 1
+      }
+     ]
+    },
+    "text_fr": {
+     "agent": "Vous pouvez détruire une carte.",
+     "reveal": "+1 Réputation."
+    },
+    "script": null,
+    "view": {},
+    "verified": true
+   },
+   {
+    "id": "ambassadeur_academie",
+    "name": "Ambassadeur de l'Académie",
+    "kind": "atout",
+    "copies": 1,
+    "cost": 4,
+    "factions": [
+     "academy"
+    ],
+    "agent_icons": [
+     "council"
+    ],
+    "effects": {
+     "agent": [
+      {
+       "op": "choose",
+       "pick": 1,
+       "options": [
+        [
+         {
+          "op": "influence",
+          "faction": "academy",
+          "n": 1
+         }
+        ],
+        [
+         {
+          "op": "gain",
+          "res": "hextech",
+          "n": 2
+         }
+        ]
+       ]
+      }
+     ],
+     "reveal": [
+      {
+       "op": "if",
+       "cond": {
+        "type": "alliance",
+        "faction": "academy"
+       },
+       "then": [
+        {
+         "op": "pay_then",
+         "optional": true,
+         "cost": [
+          {
+           "op": "pay",
+           "res": "hextech",
+           "n": 3
+          }
+         ],
+         "then": [
+          {
+           "op": "gain",
+           "res": "vp",
+           "n": 1
+          }
+         ]
+        }
+       ]
+      }
+     ]
+    },
+    "text_fr": {
+     "agent": "Au choix : +1 Influence chez l'Académie hextech OU +2 Hextech.",
+     "reveal": "Alliance Académie hextech : payez 3 Hextech → +1 PV."
+    },
+    "script": null,
+    "view": {},
+    "verified": true
+   },
+   {
+    "id": "banquiers_piltover",
+    "name": "Banquiers de Piltover",
+    "kind": "atout",
+    "copies": 1,
+    "cost": 3,
+    "factions": [
+     "academy"
+    ],
+    "agent_icons": [
+     "noxus",
+     "academy",
+     "council"
+    ],
+    "effects": {
+     "reveal": [
+      {
+       "op": "custom",
+       "id": "discount_card_this_turn",
+       "params": {
+        "card": "hextech_doit_couler",
+        "amount": 3
+       },
+       "text_fr": "Ce tour, chaque L'Hextech Doit Couler vous coûte 3 Réputation de moins"
+      }
+     ]
+    },
+    "text_fr": {
+     "reveal": "Ce tour, chaque L'Hextech Doit Couler vous coûte 3 Réputation de moins."
+    },
+    "script": null,
+    "view": {},
+    "verified": true
+   },
+   {
+    "id": "dirigeable_patrouille",
+    "name": "Dirigeable de patrouille",
+    "kind": "atout",
+    "copies": 2,
+    "cost": 4,
+    "factions": [],
+    "agent_icons": [
+     "zaun",
+     "smuggling"
+    ],
+    "effects": {
+     "agent": [
+      {
+       "op": "each_opponent",
+       "do": [
+        {
+         "op": "lose_troop",
+         "n": 1,
+         "from": "garrison"
+        }
+       ]
+      }
+     ],
+     "reveal": [
+      {
+       "op": "gain",
+       "res": "sword",
+       "n": 3
+      },
+      {
+       "op": "deploy",
+       "max": 1,
+       "from": "garrison"
+      }
+     ]
+    },
+    "text_fr": {
+     "agent": "Chaque adversaire perd 1 troupe de son poste de garde.",
+     "reveal": "+3 Gants de Vi, vous pouvez déployer jusqu'à 1 troupe de votre poste de garde dans le Conflit."
+    },
+    "script": null,
+    "view": {},
+    "verified": true
+   },
+   {
+    "id": "sherif_grayson",
+    "name": "Shérif Grayson",
+    "kind": "atout",
+    "copies": 1,
+    "cost": 6,
+    "factions": [],
+    "agent_icons": [
+     "zaun"
+    ],
+    "effects": {
+     "agent": [
+      {
+       "op": "recruit",
+       "n": 2
+      },
+      {
+       "op": "draw",
+       "n": 1
+      }
+     ],
+     "reveal": [
+      {
+       "op": "gain",
+       "res": "reputation",
+       "n": 2
+      },
+      {
+       "op": "pay_then",
+       "optional": true,
+       "cost": [
+        {
+         "op": "pay",
+         "res": "coin",
+         "n": 3
+        }
+       ],
+       "then": [
+        {
+         "op": "recruit",
+         "n": 2
+        },
+        {
+         "op": "custom",
+         "id": "deploy_recruited",
+         "params": {},
+         "text_fr": "vous pouvez déployer ces troupes dans le Conflit"
+        }
+       ]
+      }
+     ]
+    },
+    "text_fr": {
+     "agent": "Recrutez 2 troupes, piochez 1 carte.",
+     "reveal": "+2 Réputation, payez 3 Pièces → recrutez 2 troupes, vous pouvez déployer ces troupes dans le Conflit."
+    },
+    "script": null,
+    "view": {},
+    "verified": true
+   },
+   {
+    "id": "espion_noxien",
+    "name": "Espion noxien",
+    "kind": "atout",
+    "copies": 2,
+    "cost": 2,
+    "factions": [
+     "noxus"
+    ],
+    "agent_icons": [
+     "noxus"
+    ],
+    "effects": {
+     "agent": [
+      {
+       "op": "pay_then",
+       "optional": true,
+       "cost": [
+        {
+         "op": "trash",
+         "target": "self",
+         "optional": false
+        }
+       ],
+       "then": [
+        {
+         "op": "draw_rune",
+         "n": 1
+        }
+       ]
+      }
+     ],
+     "reveal": [
+      {
+       "op": "gain",
+       "res": "reputation",
+       "n": 1
+      },
+      {
+       "op": "gain",
+       "res": "sword",
+       "n": 1
+      }
+     ]
+    },
+    "text_fr": {
+     "agent": "Vous pouvez détruire cette carte → piochez 1 Rune.",
+     "reveal": "+1 Réputation, +1 Gant de Vi."
+    },
+    "script": null,
+    "view": {},
+    "verified": true
+   },
+   {
+    "id": "anomalie",
+    "name": "L'Anomalie",
+    "kind": "atout",
+    "copies": 1,
+    "cost": 8,
+    "factions": [
+     "black_rose"
+    ],
+    "agent_icons": [],
+    "effects": {
+     "agent": [
+      {
+       "op": "custom",
+       "id": "move_agent_anywhere",
+       "params": {},
+       "text_fr": "Envoyez un de vos Agents, d'où qu'il vienne (votre Champion ou un emplacement), sur N'IMPORTE QUEL emplacement, même occupé"
+      },
+      {
+       "op": "draw",
+       "n": 1
+      }
+     ]
+    },
+    "text_fr": {
+     "agent": "Envoyez un de vos Agents, d'où qu'il vienne (votre Champion ou un emplacement), sur N'IMPORTE QUEL emplacement, même occupé, piochez 1 carte."
+    },
+    "script": null,
+    "view": {},
+    "verified": true,
+    "note": "Jouable en tour Agent même sans Agent disponible. Pas de retour sur un emplacement « une fois par partie ». Le coût et les conditions de l'emplacement s'appliquent. N'outrepasse pas Illusion de la Rose."
+   },
+   {
+    "id": "cassandra_kiramman",
+    "name": "Cassandra Kiramman",
+    "kind": "atout",
+    "copies": 1,
+    "cost": 7,
+    "factions": [
+     "black_rose"
+    ],
+    "agent_icons": [
+     "black_rose",
+     "council",
+     "zaun",
+     "smuggling"
+    ],
+    "effects": {
+     "agent": [
+      {
+       "op": "draw",
+       "n": 2
+      }
+     ],
+     "reveal": [
+      {
+       "op": "gain",
+       "res": "reputation",
+       "n": 3
+      },
+      {
+       "op": "gain",
+       "res": "sword",
+       "n": 1
+      }
+     ],
+     "acquire": [
+      {
+       "op": "influence",
+       "faction": "any",
+       "n": 1
+      }
+     ]
+    },
+    "text_fr": {
+     "agent": "Piochez 2 cartes.",
+     "reveal": "+3 Réputation, +1 Gant de Vi.",
+     "acquire": "+1 Influence chez la Faction de votre choix."
+    },
+    "script": null,
+    "view": {},
+    "verified": true
+   },
+   {
+    "id": "renni",
+    "name": "Renni",
+    "kind": "atout",
+    "copies": 1,
+    "cost": 5,
+    "factions": [
+     "noxus",
+     "chem_barons"
+    ],
+    "agent_icons": [
+     "chem_barons",
+     "zaun"
+    ],
+    "effects": {
+     "reveal": [
+      {
+       "op": "custom",
+       "id": "reputation_per_faction_card_in_play",
+       "params": {
+        "faction": "chem_barons",
+        "per": 2
+       },
+       "text_fr": "+2 Réputation par carte Barons de la Chimie que vous avez en jeu (celle-ci comprise)"
+      }
+     ],
+     "acquire": [
+      {
+       "op": "influence",
+       "faction": "noxus",
+       "n": 1
+      }
+     ]
+    },
+    "text_fr": {
+     "reveal": "+2 Réputation par carte Barons de la Chimie que vous avez en jeu (celle-ci comprise).",
+     "acquire": "+1 Influence chez Noxus."
+    },
+    "script": null,
+    "view": {},
+    "verified": true
+   },
+   {
+    "id": "propagande_rose",
+    "name": "Propagande de la Rose",
+    "kind": "atout",
+    "copies": 2,
+    "cost": 1,
+    "factions": [
+     "black_rose"
+    ],
+    "agent_icons": [
+     "zaun"
+    ],
+    "effects": {
+     "agent": [
+      {
+       "op": "if",
+       "cond": {
+        "type": "bond",
+        "faction": "black_rose"
+       },
+       "then": [
+        {
+         "op": "influence",
+         "faction": "any",
+         "n": 1
+        }
+       ]
+      }
+     ],
+     "reveal": [
+      {
+       "op": "gain",
+       "res": "reputation",
+       "n": 1
+      }
+     ]
+    },
+    "text_fr": {
+     "agent": "Lien Rose Noire (une autre carte Rose Noire en jeu) : +1 Influence chez la Faction de votre choix.",
+     "reveal": "+1 Réputation."
+    },
+    "script": null,
+    "view": {},
+    "verified": true
+   },
+   {
+    "id": "faste_noxien",
+    "name": "Faste noxien",
+    "kind": "atout",
+    "copies": 1,
+    "cost": 6,
+    "factions": [
+     "noxus"
+    ],
+    "agent_icons": [
+     "noxus"
+    ],
+    "effects": {
+     "agent": [
+      {
+       "op": "gain",
+       "res": "coin",
+       "n": 3
+      }
+     ],
+     "reveal": [
+      {
+       "op": "gain",
+       "res": "reputation",
+       "n": 1
+      },
+      {
+       "op": "pay_then",
+       "optional": true,
+       "cost": [
+        {
+         "op": "pay",
+         "res": "coin",
+         "n": 6
+        }
+       ],
+       "then": [
+        {
+         "op": "gain",
+         "res": "vp",
+         "n": 1
+        }
+       ]
+      }
+     ]
+    },
+    "text_fr": {
+     "agent": "+3 Pièces.",
+     "reveal": "+1 Réputation, payez 6 Pièces → +1 PV."
+    },
+    "script": null,
+    "view": {},
+    "verified": true
+   },
+   {
+    "id": "echos_autre_monde",
+    "name": "Échos d'un autre monde",
+    "kind": "atout",
+    "copies": 1,
+    "cost": 4,
+    "factions": [
+     "black_rose"
+    ],
+    "agent_icons": [
+     "zaun",
+     "smuggling"
+    ],
+    "effects": {
+     "agent": [
+      {
+       "op": "choose",
+       "pick": 1,
+       "options": [
+        [
+         {
+          "op": "draw",
+          "n": 1
+         }
+        ],
+        [
+         {
+          "op": "custom",
+          "id": "take_from_discard",
+          "params": {
+           "faction": "black_rose"
+          },
+          "text_fr": "prenez en main une carte Rose Noire de votre défausse"
+         }
+        ]
+       ]
+      }
+     ],
+     "reveal": [
+      {
+       "op": "gain",
+       "res": "reputation",
+       "n": 2
+      }
+     ]
+    },
+    "text_fr": {
+     "agent": "Au choix : piochez 1 carte OU prenez en main une carte Rose Noire de votre défausse.",
+     "reveal": "+2 Réputation."
+    },
+    "script": null,
+    "view": {},
+    "verified": true
+   },
+   {
+    "id": "singed",
+    "name": "Singed",
+    "kind": "atout",
+    "copies": 1,
+    "cost": 5,
+    "factions": [],
+    "agent_icons": [
+     "council",
+     "zaun"
+    ],
+    "effects": {
+     "agent": [
+      {
+       "op": "draw_rune",
+       "n": 1
+      }
+     ],
+     "reveal": [
+      {
+       "op": "gain",
+       "res": "reputation",
+       "n": 3
+      },
+      {
+       "op": "gain",
+       "res": "sword",
+       "n": 1
+      }
+     ]
+    },
+    "text_fr": {
+     "agent": "Piochez 1 Rune.",
+     "reveal": "+3 Réputation, +1 Gant de Vi."
+    },
+    "script": null,
+    "view": {},
+    "verified": true
+   },
+   {
+    "id": "coup_de_force",
+    "name": "Coup de force",
+    "kind": "atout",
+    "copies": 3,
+    "cost": 5,
+    "factions": [],
+    "agent_icons": [
+     "noxus",
+     "academy",
+     "black_rose",
+     "chem_barons"
+    ],
+    "effects": {
+     "agent": [
+      {
+       "op": "custom",
+       "id": "double_faction_influence",
+       "params": {},
+       "text_fr": "Gagnez 2 Influence au lieu d'1 chez la Faction de l'emplacement"
+      },
+      {
+       "op": "trash",
+       "target": "self",
+       "optional": false
+      }
+     ]
+    },
+    "text_fr": {
+     "agent": "Gagnez 2 Influence au lieu d'1 chez la Faction de l'emplacement, détruisez cette carte."
+    },
+    "script": null,
+    "view": {},
+    "verified": true
+   },
+   {
+    "id": "leblanc",
+    "name": "LeBlanc",
+    "kind": "atout",
+    "copies": 1,
+    "cost": 6,
+    "factions": [
+     "noxus",
+     "black_rose"
+    ],
+    "agent_icons": [
+     "noxus",
+     "black_rose"
+    ],
+    "effects": {
+     "agent": [
+      {
+       "op": "if",
+       "cond": {
+        "type": "bond",
+        "faction": "black_rose"
+       },
+       "then": [
+        {
+         "op": "each_opponent",
+         "do": [
+          {
+           "op": "discard",
+           "n": 2
+          }
+         ]
+        }
+       ]
+      }
+     ],
+     "reveal": [
+      {
+       "op": "gain",
+       "res": "reputation",
+       "n": 2
+      },
+      {
+       "op": "gain",
+       "res": "hextech",
+       "n": 2
+      }
+     ]
+    },
+    "text_fr": {
+     "agent": "Lien Rose Noire (une autre carte Rose Noire en jeu) : chaque adversaire défausse 2 cartes.",
+     "reveal": "+2 Réputation, +2 Hextech."
+    },
+    "script": null,
+    "view": {},
+    "verified": true
+   },
+   {
+    "id": "infanterie_noxienne",
+    "name": "Infanterie noxienne",
+    "kind": "atout",
+    "copies": 2,
+    "cost": 1,
+    "factions": [
+     "noxus"
+    ],
+    "agent_icons": [],
+    "effects": {
+     "reveal": [
+      {
+       "op": "gain",
+       "res": "reputation",
+       "n": 1
+      },
+      {
+       "op": "gain",
+       "res": "sword",
+       "n": 2
+      }
+     ]
+    },
+    "text_fr": {
+     "reveal": "+1 Réputation, +2 Gants de Vi."
+    },
+    "script": null,
+    "view": {},
+    "verified": true
+   },
+   {
+    "id": "legion_noxienne",
+    "name": "Légion noxienne",
+    "kind": "atout",
+    "copies": 2,
+    "cost": 5,
+    "factions": [
+     "noxus"
+    ],
+    "agent_icons": [
+     "noxus",
+     "council"
+    ],
+    "effects": {
+     "agent": [
+      {
+       "op": "recruit",
+       "n": 2
+      }
+     ],
+     "reveal": [
+      {
+       "op": "gain",
+       "res": "reputation",
+       "n": 1
+      },
+      {
+       "op": "deploy",
+       "max": 3,
+       "from": "garrison"
+      }
+     ]
+    },
+    "text_fr": {
+     "agent": "Recrutez 2 troupes.",
+     "reveal": "+1 Réputation, vous pouvez déployer jusqu'à 3 troupes de votre poste de garde dans le Conflit."
+    },
+    "script": null,
+    "view": {},
+    "verified": true
+   },
+   {
+    "id": "eclaireur_toits",
+    "name": "Éclaireur des toits",
+    "kind": "atout",
+    "copies": 2,
+    "cost": 1,
+    "factions": [],
+    "agent_icons": [
+     "zaun",
+     "smuggling"
+    ],
+    "effects": {
+     "reveal": [
+      {
+       "op": "gain",
+       "res": "reputation",
+       "n": 1
+      },
+      {
+       "op": "gain",
+       "res": "sword",
+       "n": 1
+      },
+      {
+       "op": "retreat",
+       "max": 2
+      }
+     ]
+    },
+    "text_fr": {
+     "reveal": "+1 Réputation, +1 Gant de Vi, repliez jusqu'à 2 de vos troupes."
+    },
+    "script": null,
+    "view": {},
+    "verified": true
+   },
+   {
+    "id": "alliances_fluctuantes",
+    "name": "Alliances fluctuantes",
+    "kind": "atout",
+    "copies": 2,
+    "cost": 3,
+    "factions": [],
+    "agent_icons": [
+     "council",
+     "smuggling"
+    ],
+    "effects": {
+     "agent": [
+      {
+       "op": "pay_then",
+       "optional": true,
+       "cost": [
+        {
+         "op": "lose_influence",
+         "faction": "any",
+         "n": 1
+        },
+        {
+         "op": "pay",
+         "res": "hextech",
+         "n": 2
+        }
+       ],
+       "then": [
+        {
+         "op": "custom",
+         "id": "influence_other_faction",
+         "params": {
+          "n": 2
+         },
+         "text_fr": "+2 Influence chez une seule autre Faction"
+        }
+       ]
+      }
+     ],
+     "reveal": [
+      {
+       "op": "gain",
+       "res": "reputation",
+       "n": 2
+      }
+     ]
+    },
+    "text_fr": {
+     "agent": "Perdez 1 Influence chez une Faction et payez 2 Hextech → +2 Influence chez une seule autre Faction.",
+     "reveal": "+2 Réputation."
+    },
+    "script": null,
+    "view": {},
+    "verified": true
+   },
+   {
+    "id": "guerisseuse_bas_fonds",
+    "name": "Guérisseuse des Bas-Fonds",
+    "kind": "atout",
+    "copies": 1,
+    "cost": 4,
+    "factions": [
+     "black_rose",
+     "chem_barons"
+    ],
+    "agent_icons": [
+     "black_rose",
+     "chem_barons"
+    ],
+    "effects": {
+     "agent": [
+      {
+       "op": "trash",
+       "target": "card",
+       "optional": true
+      }
+     ],
+     "reveal": [
+      {
+       "op": "if",
+       "cond": {
+        "type": "bond",
+        "faction": "chem_barons"
+       },
+       "then": [
+        {
+         "op": "gain",
+         "res": "reputation",
+         "n": 3
+        },
+        {
+         "op": "gain",
+         "res": "hextech",
+         "n": 1
+        }
+       ]
+      }
+     ]
+    },
+    "text_fr": {
+     "agent": "Vous pouvez détruire une carte.",
+     "reveal": "Lien Barons de la Chimie (une autre carte Barons de la Chimie en jeu) : +3 Réputation, +1 Hextech."
+    },
+    "script": null,
+    "view": {},
+    "verified": true
+   },
+   {
+    "id": "peniche_contrebandier",
+    "name": "Péniche de contrebandier",
+    "kind": "atout",
+    "copies": 2,
+    "cost": 4,
+    "factions": [
+     "academy"
+    ],
+    "agent_icons": [
+     "smuggling"
+    ],
+    "effects": {
+     "agent": [
+      {
+       "op": "if",
+       "cond": {
+        "type": "influence_at_least",
+        "faction": "academy",
+        "n": 2
+       },
+       "then": [
+        {
+         "op": "draw",
+         "n": 2
+        }
+       ]
+      }
+     ],
+     "reveal": [
+      {
+       "op": "gain",
+       "res": "reputation",
+       "n": 1
+      },
+      {
+       "op": "gain",
+       "res": "hextech",
+       "n": 1
+      }
+     ]
+    },
+    "text_fr": {
+     "agent": "Avec 2 Influence ou plus chez l'Académie hextech : piochez 2 cartes.",
+     "reveal": "+1 Réputation, +1 Hextech."
+    },
+    "script": null,
+    "view": {},
+    "verified": true
+   },
+   {
+    "id": "voyage_hexgate",
+    "name": "Voyage par Hexgate",
+    "kind": "atout",
+    "copies": 2,
+    "cost": 3,
+    "factions": [
+     "academy"
+    ],
+    "agent_icons": [
+     "academy"
+    ],
+    "effects": {
+     "agent": [
+      {
+       "op": "draw",
+       "n": 1
+      }
+     ],
+     "reveal": [
+      {
+       "op": "gain",
+       "res": "reputation",
+       "n": 2
+      }
+     ]
+    },
+    "text_fr": {
+     "agent": "Piochez 1 carte.",
+     "reveal": "+2 Réputation."
+    },
+    "script": null,
+    "view": {},
+    "verified": true
+   },
+   {
+    "id": "chasseur_cristaux",
+    "name": "Chasseur de cristaux",
+    "kind": "atout",
+    "copies": 2,
+    "cost": 2,
+    "factions": [
+     "chem_barons"
+    ],
+    "agent_icons": [
+     "chem_barons",
+     "smuggling"
+    ],
+    "effects": {
+     "reveal": [
+      {
+       "op": "gain",
+       "res": "reputation",
+       "n": 1
+      },
+      {
+       "op": "gain",
+       "res": "sword",
+       "n": 1
+      },
+      {
+       "op": "if",
+       "cond": {
+        "type": "bond",
+        "faction": "chem_barons"
+       },
+       "then": [
+        {
+         "op": "gain",
+         "res": "hextech",
+         "n": 1
+        }
+       ]
+      }
+     ]
+    },
+    "text_fr": {
+     "reveal": "+1 Réputation, +1 Gant de Vi ; Lien Barons de la Chimie (une autre carte Barons de la Chimie en jeu) : +1 Hextech."
+    },
+    "script": null,
+    "view": {},
+    "verified": true
+   },
+   {
+    "id": "contrebandiers_hextech",
+    "name": "Contrebandiers d'Hextech",
+    "kind": "atout",
+    "copies": 2,
+    "cost": 2,
+    "factions": [
+     "academy"
+    ],
+    "agent_icons": [
+     "zaun"
+    ],
+    "effects": {
+     "agent": [
+      {
+       "op": "pay_then",
+       "optional": true,
+       "cost": [
+        {
+         "op": "pay",
+         "res": "hextech",
+         "n": 2
+        }
+       ],
+       "then": [
+        {
+         "op": "influence",
+         "faction": "academy",
+         "n": 1
+        },
+        {
+         "op": "gain",
+         "res": "coin",
+         "n": 3
+        }
+       ]
+      }
+     ],
+     "reveal": [
+      {
+       "op": "gain",
+       "res": "reputation",
+       "n": 1
+      },
+      {
+       "op": "gain",
+       "res": "sword",
+       "n": 1
+      }
+     ]
+    },
+    "text_fr": {
+     "agent": "Payez 2 Hextech → +1 Influence chez l'Académie hextech, +3 Pièces.",
+     "reveal": "+1 Réputation, +1 Gant de Vi."
+    },
+    "script": null,
+    "view": {},
+    "verified": true
+   },
+   {
+    "id": "sevika",
+    "name": "Sevika",
+    "kind": "atout",
+    "copies": 1,
+    "cost": 5,
+    "factions": [
+     "chem_barons"
+    ],
+    "agent_icons": [
+     "chem_barons",
+     "zaun",
+     "smuggling"
+    ],
+    "effects": {
+     "agent": [
+      {
+       "op": "gain",
+       "res": "shimmer",
+       "n": 1
+      }
+     ],
+     "reveal": [
+      {
+       "op": "gain",
+       "res": "reputation",
+       "n": 2
+      },
+      {
+       "op": "gain",
+       "res": "sword",
+       "n": 3
+      }
+     ]
+    },
+    "text_fr": {
+     "agent": "+1 Shimmer.",
+     "reveal": "+2 Réputation, +3 Gants de Vi."
+    },
+    "script": null,
+    "view": {},
+    "verified": true
+   },
+   {
+    "id": "epreuve_rose",
+    "name": "Épreuve de la Rose",
+    "kind": "atout",
+    "copies": 1,
+    "cost": 3,
+    "factions": [
+     "black_rose"
+    ],
+    "agent_icons": [
+     "black_rose",
+     "council",
+     "zaun"
+    ],
+    "effects": {
+     "agent": [
+      {
+       "op": "each_opponent",
+       "do": [
+        {
+         "op": "choose",
+         "pick": 1,
+         "options": [
+          [
+           {
+            "op": "discard",
+            "n": 1
+           }
+          ],
+          [
+           {
+            "op": "lose_troop",
+            "n": 1,
+            "from": "conflict"
+           }
+          ]
+         ]
+        }
+       ]
+      }
+     ],
+     "reveal": [
+      {
+       "op": "gain",
+       "res": "reputation",
+       "n": 2
+      }
+     ]
+    },
+    "text_fr": {
+     "agent": "Chaque adversaire choisit : défausser 1 carte OU perdre 1 troupe déployée dans le Conflit.",
+     "reveal": "+2 Réputation."
+    },
+    "script": null,
+    "view": {},
+    "verified": true
+   },
+   {
+    "id": "illusion_rose",
+    "name": "Illusion de la Rose",
+    "kind": "atout",
+    "copies": 2,
+    "cost": 2,
+    "factions": [
+     "black_rose"
+    ],
+    "agent_icons": [
+     "zaun",
+     "smuggling"
+    ],
+    "effects": {
+     "agent": [
+      {
+       "op": "custom",
+       "id": "block_space_for_opponents",
+       "params": {},
+       "text_fr": "Choisissez un emplacement : vos adversaires ne peuvent pas y envoyer leur prochain Agent cette manche"
+      }
+     ],
+     "reveal": [
+      {
+       "op": "gain",
+       "res": "reputation",
+       "n": 2
+      }
+     ]
+    },
+    "text_fr": {
+     "agent": "Choisissez un emplacement : vos adversaires ne peuvent pas y envoyer leur prochain Agent cette manche.",
+     "reveal": "+2 Réputation."
+    },
+    "script": null,
+    "view": {},
+    "verified": true
+   },
+   {
+    "id": "heimerdinger",
+    "name": "Heimerdinger",
+    "kind": "atout",
+    "copies": 1,
+    "cost": 5,
+    "factions": [],
+    "agent_icons": [
+     "noxus",
+     "academy",
+     "black_rose",
+     "chem_barons",
+     "zaun",
+     "smuggling"
+    ],
+    "effects": {
+     "agent": [
+      {
+       "op": "draw",
+       "n": 1
+      }
+     ],
+     "reveal": [
+      {
+       "op": "gain",
+       "res": "reputation",
+       "n": 1
+      },
+      {
+       "op": "draw_rune",
+       "n": 1
+      }
+     ]
+    },
+    "text_fr": {
+     "agent": "Piochez 1 carte.",
+     "reveal": "+1 Réputation, piochez 1 Rune."
+    },
+    "script": null,
+    "view": {},
+    "verified": true
+   },
+   {
+    "id": "chimeres_barons",
+    "name": "Chimères des Barons",
+    "kind": "atout",
+    "copies": 2,
+    "cost": 6,
+    "factions": [
+     "chem_barons"
+    ],
+    "agent_icons": [
+     "zaun",
+     "smuggling"
+    ],
+    "effects": {
+     "agent": [
+      {
+       "op": "gain",
+       "res": "hextech",
+       "n": 2
+      }
+     ],
+     "reveal": [
+      {
+       "op": "if",
+       "cond": {
+        "type": "influence_at_least",
+        "faction": "chem_barons",
+        "n": 2
+       },
+       "then": [
+        {
+         "op": "gain",
+         "res": "sword",
+         "n": 4
+        }
+       ]
+      },
+      {
+       "op": "if",
+       "cond": {
+        "type": "alliance",
+        "faction": "chem_barons"
+       },
+       "then": [
+        {
+         "op": "gain",
+         "res": "sword",
+         "n": 2
+        }
+       ]
+      }
+     ]
+    },
+    "text_fr": {
+     "agent": "+2 Hextech.",
+     "reveal": "Avec 2 Influence ou plus chez les Barons de la Chimie : +4 Gants de Vi ; Alliance Barons de la Chimie : +2 Gants de Vi de plus."
+    },
+    "script": null,
+    "view": {},
+    "verified": true
+   }
+  ]
+ },
+ "runes": [
+  {
+   "id": "flotte_alliee",
+   "name": "Flotte alliée",
+   "kind": "rune",
+   "rune_type": [
+    "combat"
+   ],
+   "copies": 1,
+   "effects": {
+    "play": [
+     {
+      "op": "if",
+      "cond": {
+       "type": "alliance",
+       "faction": "any"
+      },
+      "then": [
+       {
+        "op": "pay_then",
+        "optional": true,
+        "cost": [
+         {
+          "op": "pay",
+          "res": "hextech",
+          "n": 2
+         }
+        ],
+        "then": [
+         {
+          "op": "gain",
+          "res": "sword",
+          "n": 7
+         }
+        ]
+       }
+      ]
+     }
+    ]
+   },
+   "text_fr": {
+    "play": "Si vous détenez au moins une Alliance : payez 2 Hextech → +7 Gants de Vi."
+   },
+   "script": null,
+   "view": {},
+   "verified": true
+  },
+  {
+   "id": "embuscade_ruelles",
+   "name": "Embuscade dans les ruelles",
+   "kind": "rune",
+   "rune_type": [
+    "combat"
+   ],
+   "copies": 2,
+   "effects": {
+    "play": [
+     {
+      "op": "gain",
+      "res": "sword",
+      "n": 4
+     }
+    ]
+   },
+   "text_fr": {
+    "play": "+4 Gants de Vi."
+   },
+   "script": null,
+   "view": {},
+   "verified": true
+  },
+  {
+   "id": "transe_hextech",
+   "name": "Transe hextech",
+   "kind": "rune",
+   "rune_type": [
+    "plot"
+   ],
+   "copies": 1,
+   "effects": {
+    "play": [
+     {
+      "op": "draw",
+      "n": 1
+     },
+     {
+      "op": "custom",
+      "id": "may_pass_turn",
+      "params": {},
+      "text_fr": "vous pouvez passer votre tour (au lieu de jouer un tour Agent ou Révélation)"
+     }
+    ]
+   },
+   "text_fr": {
+    "play": "Au début de votre tour : piochez 1 carte, puis vous pouvez passer votre tour (au lieu de jouer un tour Agent ou Révélation)."
+   },
+   "script": null,
+   "view": {},
+   "verified": true,
+   "timing": "start_of_your_turn"
+  },
+  {
+   "id": "pot_de_vin",
+   "name": "Pot-de-vin",
+   "kind": "rune",
+   "rune_type": [
+    "plot"
+   ],
+   "copies": 1,
+   "effects": {
+    "play": [
+     {
+      "op": "pay_then",
+      "optional": true,
+      "cost": [
+       {
+        "op": "pay",
+        "res": "coin",
+        "n": 2
+       }
+      ],
+      "then": [
+       {
+        "op": "influence",
+        "faction": "any",
+        "n": 1
+       }
+      ]
+     }
+    ]
+   },
+   "text_fr": {
+    "play": "Payez 2 Pièces → +1 Influence chez la Faction de votre choix."
+   },
+   "script": null,
+   "view": {},
+   "verified": true
+  },
+  {
+   "id": "contourner_protocole",
+   "name": "Contourner le protocole",
+   "kind": "rune",
+   "rune_type": [
+    "plot"
+   ],
+   "copies": 1,
+   "effects": {
+    "play": [
+     {
+      "op": "choose",
+      "pick": 1,
+      "options": [
+       [
+        {
+         "op": "custom",
+         "id": "acquire_card",
+         "params": {
+          "max_cost": 3
+         },
+         "text_fr": "acquérez une carte qui coûte 3 ou moins"
+        }
+       ],
+       [
+        {
+         "op": "pay_then",
+         "optional": true,
+         "cost": [
+          {
+           "op": "pay",
+           "res": "hextech",
+           "n": 2
+          }
+         ],
+         "then": [
+          {
+           "op": "custom",
+           "id": "acquire_card",
+           "params": {
+            "max_cost": 5,
+            "to": "deck_top"
+           },
+           "text_fr": "acquérez une carte qui coûte 5 ou moins et posez-la sur votre deck"
+          }
+         ]
+        }
+       ]
+      ]
+     }
+    ]
+   },
+   "text_fr": {
+    "play": "Au choix : acquérez une carte qui coûte 3 ou moins OU payez 2 Hextech → acquérez une carte qui coûte 5 ou moins et posez-la sur votre deck."
+   },
+   "script": null,
+   "view": {},
+   "verified": true
+  },
+  {
+   "id": "embauche_calculee",
+   "name": "Embauche calculée",
+   "kind": "rune",
+   "rune_type": [
+    "plot"
+   ],
+   "copies": 1,
+   "effects": {
+    "play": [
+     {
+      "op": "pay_then",
+      "optional": true,
+      "cost": [
+       {
+        "op": "pay",
+        "res": "hextech",
+        "n": 1
+       }
+      ],
+      "then": [
+       {
+        "op": "custom",
+        "id": "take_mercenary",
+        "params": {},
+        "text_fr": "prenez le Mercenaire sur son emplacement du Conseil de Piltover"
+       }
+      ]
+     }
+    ]
+   },
+   "text_fr": {
+    "play": "Payez 1 Hextech → prenez le Mercenaire sur son emplacement du Conseil de Piltover."
+   },
+   "script": null,
+   "view": {},
+   "verified": true
+  },
+  {
+   "id": "charisme",
+   "name": "Charisme",
+   "kind": "rune",
+   "rune_type": [
+    "plot"
+   ],
+   "copies": 1,
+   "effects": {
+    "play": [
+     {
+      "op": "custom",
+      "id": "reputation_on_reveal",
+      "params": {
+       "n": 2
+      },
+      "text_fr": "+2 Réputation pendant votre tour Révélation de cette manche"
+     }
+    ]
+   },
+   "text_fr": {
+    "play": "+2 Réputation pendant votre tour Révélation de cette manche."
+   },
+   "script": null,
+   "view": {},
+   "verified": true
+  },
+  {
+   "id": "actions_pont",
+   "name": "Actions du Pont",
+   "kind": "rune",
+   "rune_type": [
+    "plot"
+   ],
+   "copies": 1,
+   "effects": {
+    "play": [
+     {
+      "op": "pay_then",
+      "optional": true,
+      "cost": [
+       {
+        "op": "pay",
+        "res": "coin",
+        "n": 7
+       }
+      ],
+      "then": [
+       {
+        "op": "gain",
+        "res": "vp",
+        "n": 1
+       }
+      ]
+     }
+    ]
+   },
+   "text_fr": {
+    "play": "Payez 7 Pièces → +1 PV."
+   },
+   "script": null,
+   "view": {},
+   "verified": true
+  },
+  {
+   "id": "accaparer_marche",
+   "name": "Accaparer le marché",
+   "kind": "rune",
+   "rune_type": [
+    "endgame"
+   ],
+   "copies": 1,
+   "effects": {
+    "play": [
+     {
+      "op": "if",
+      "cond": {
+       "type": "custom",
+       "id": "owns_at_least",
+       "card": "hextech_doit_couler",
+       "n": 2,
+       "text_fr": "si vous possédez au moins 2 L'Hextech Doit Couler"
+      },
+      "then": [
+       {
+        "op": "gain",
+        "res": "vp",
+        "n": 1
+       }
+      ]
+     },
+     {
+      "op": "if",
+      "cond": {
+       "type": "custom",
+       "id": "owns_more_than_each_opponent",
+       "card": "hextech_doit_couler",
+       "text_fr": "si vous possédez plus de L'Hextech Doit Couler que chaque adversaire"
+      },
+      "then": [
+       {
+        "op": "gain",
+        "res": "vp",
+        "n": 1
+       }
+      ]
+     }
+    ]
+   },
+   "text_fr": {
+    "play": "Si vous possédez au moins 2 L'Hextech Doit Couler : +1 PV ; si vous possédez plus de L'Hextech Doit Couler que chaque adversaire : +1 PV."
+   },
+   "script": null,
+   "view": {},
+   "verified": true,
+   "note": "Une L'Hextech Doit Couler détruite ne compte pas."
+  },
+  {
+   "id": "dispense_conseiller",
+   "name": "Dispense du Conseiller",
+   "kind": "rune",
+   "rune_type": [
+    "plot"
+   ],
+   "copies": 1,
+   "effects": {
+    "play": [
+     {
+      "op": "if",
+      "cond": {
+       "type": "has_council_seat"
+      },
+      "then": [
+       {
+        "op": "gain",
+        "res": "hextech",
+        "n": 2
+       }
+      ]
+     }
+    ]
+   },
+   "text_fr": {
+    "play": "Si vous avez un Siège au Conseil : +2 Hextech."
+   },
+   "script": null,
+   "view": {},
+   "verified": true
+  },
+  {
+   "id": "exiger_respect",
+   "name": "Exiger le respect",
+   "kind": "rune",
+   "rune_type": [
+    "combat"
+   ],
+   "copies": 1,
+   "effects": {
+    "play": [
+     {
+      "op": "choose",
+      "pick": 1,
+      "options": [
+       [
+        {
+         "op": "influence",
+         "faction": "any",
+         "n": 1
+        }
+       ],
+       [
+        {
+         "op": "pay_then",
+         "optional": true,
+         "cost": [
+          {
+           "op": "pay",
+           "res": "hextech",
+           "n": 2
+          }
+         ],
+         "then": [
+          {
+           "op": "influence",
+           "faction": "any",
+           "n": 2
+          }
+         ]
+        }
+       ]
+      ]
+     }
+    ]
+   },
+   "text_fr": {
+    "play": "Lorsque vous remportez un Conflit : au choix : +1 Influence chez la Faction de votre choix OU payez 2 Hextech → +2 Influence chez une seule Faction de votre choix."
+   },
+   "script": null,
+   "view": {},
+   "verified": true,
+   "timing": "on_conflict_won"
+  },
+  {
+   "id": "depecher_emissaire",
+   "name": "Dépêcher un émissaire",
+   "kind": "rune",
+   "rune_type": [
+    "plot"
+   ],
+   "copies": 2,
+   "effects": {
+    "play": [
+     {
+      "op": "custom",
+      "id": "add_agent_icons",
+      "params": {
+       "icons": [
+        "noxus",
+        "academy",
+        "black_rose",
+        "chem_barons"
+       ]
+      },
+      "text_fr": "La carte que vous jouez ce tour gagne les icônes Noxus, Académie hextech, Rose Noire et Barons de la Chimie"
+     }
+    ]
+   },
+   "text_fr": {
+    "play": "La carte que vous jouez ce tour gagne les icônes Noxus, Académie hextech, Rose Noire et Barons de la Chimie."
+   },
+   "script": null,
+   "view": {},
+   "verified": true
+  },
+  {
+   "id": "double_jeu",
+   "name": "Double jeu",
+   "kind": "rune",
+   "rune_type": [
+    "plot"
+   ],
+   "copies": 1,
+   "effects": {
+    "play": [
+     {
+      "op": "pay_then",
+      "optional": true,
+      "cost": [
+       {
+        "op": "pay",
+        "res": "coin",
+        "n": 1
+       }
+      ],
+      "then": [
+       {
+        "op": "custom",
+        "id": "swap_troop",
+        "params": {},
+        "text_fr": "un adversaire de votre choix perd 1 troupe du Conflit et vous déployez 1 troupe de votre réserve dans le Conflit"
+       }
+      ]
+     }
+    ]
+   },
+   "text_fr": {
+    "play": "Payez 1 Pièce → un adversaire de votre choix perd 1 troupe du Conflit et vous déployez 1 troupe de votre réserve dans le Conflit."
+   },
+   "script": null,
+   "view": {},
+   "verified": true
+  },
+  {
+   "id": "protege_conseil",
+   "name": "Protégé du Conseil",
+   "kind": "rune",
+   "rune_type": [
+    "plot"
+   ],
+   "copies": 1,
+   "effects": {
+    "play": [
+     {
+      "op": "influence",
+      "faction": "noxus",
+      "n": 1
+     }
+    ]
+   },
+   "text_fr": {
+    "play": "+1 Influence chez Noxus."
+   },
+   "script": null,
+   "view": {},
+   "verified": true
+  },
+  {
+   "id": "autorisation_academie",
+   "name": "Autorisation de l'Académie",
+   "kind": "rune",
+   "rune_type": [
+    "plot"
+   ],
+   "copies": 1,
+   "effects": {
+    "play": [
+     {
+      "op": "influence",
+      "faction": "academy",
+      "n": 1
+     }
+    ]
+   },
+   "text_fr": {
+    "play": "+1 Influence chez l'Académie hextech."
+   },
+   "script": null,
+   "view": {},
+   "verified": true
+  },
+  {
+   "id": "infiltration",
+   "name": "Infiltration",
+   "kind": "rune",
+   "rune_type": [
+    "plot"
+   ],
+   "copies": 1,
+   "effects": {
+    "play": [
+     {
+      "op": "custom",
+      "id": "ignore_blocking_next_agent",
+      "params": {},
+      "text_fr": "Les Agents adverses ne bloquent pas votre prochain Agent ce tour"
+     }
+    ]
+   },
+   "text_fr": {
+    "play": "Les Agents adverses ne bloquent pas votre prochain Agent ce tour."
+   },
+   "script": null,
+   "view": {},
+   "verified": true
+  },
+  {
+   "id": "connaitre_bas_fonds",
+   "name": "Connaître les Bas-Fonds",
+   "kind": "rune",
+   "rune_type": [
+    "plot"
+   ],
+   "copies": 1,
+   "effects": {
+    "play": [
+     {
+      "op": "influence",
+      "faction": "chem_barons",
+      "n": 1
+     }
+    ]
+   },
+   "text_fr": {
+    "play": "+1 Influence chez les Barons de la Chimie."
+   },
+   "script": null,
+   "view": {},
+   "verified": true
+  },
+  {
+   "id": "maitre_tacticien",
+   "name": "Maître tacticien",
+   "kind": "rune",
+   "rune_type": [
+    "combat"
+   ],
+   "copies": 3,
+   "effects": {
+    "play": [
+     {
+      "op": "choose",
+      "pick": 1,
+      "options": [
+       [
+        {
+         "op": "gain",
+         "res": "sword",
+         "n": 3
+        }
+       ],
+       [
+        {
+         "op": "retreat",
+         "max": 3
+        }
+       ]
+      ]
+     }
+    ]
+   },
+   "text_fr": {
+    "play": "Au choix : +3 Gants de Vi OU repliez jusqu'à 3 de vos troupes."
+   },
+   "script": null,
+   "view": {},
+   "verified": true
+  },
+  {
+   "id": "desseins_silco",
+   "name": "Les desseins de Silco",
+   "kind": "rune",
+   "rune_type": [
+    "endgame"
+   ],
+   "copies": 1,
+   "effects": {
+    "play": [
+     {
+      "op": "choose",
+      "pick": 1,
+      "options": [
+       [
+        {
+         "op": "if",
+         "cond": {
+          "type": "custom",
+          "id": "influence_tracks_at_least",
+          "tracks": 3,
+          "n": 3,
+          "text_fr": "avec 3 Influence ou plus sur 3 pistes"
+         },
+         "then": [
+          {
+           "op": "gain",
+           "res": "vp",
+           "n": 1
+          }
+         ]
+        }
+       ],
+       [
+        {
+         "op": "if",
+         "cond": {
+          "type": "custom",
+          "id": "influence_tracks_at_least",
+          "tracks": 4,
+          "n": 3,
+          "text_fr": "avec 3 Influence ou plus sur les 4 pistes"
+         },
+         "then": [
+          {
+           "op": "gain",
+           "res": "vp",
+           "n": 2
+          }
+         ]
+        }
+       ]
+      ]
+     }
+    ]
+   },
+   "text_fr": {
+    "play": "Au choix : avec 3 Influence ou plus sur 3 pistes : +1 PV OU avec 3 Influence ou plus sur les 4 pistes : +2 PV."
+   },
+   "script": null,
+   "view": {},
+   "verified": true
+  },
+  {
+   "id": "detecteur_shimmer",
+   "name": "Détecteur de Shimmer",
+   "kind": "rune",
+   "rune_type": [
+    "plot"
+   ],
+   "copies": 2,
+   "effects": {
+    "play": [
+     {
+      "op": "custom",
+      "id": "peek_top_draw_or_trash",
+      "params": {},
+      "text_fr": "Regardez la carte du dessus de votre deck : piochez-la ou détruisez-la"
+     }
+    ]
+   },
+   "text_fr": {
+    "play": "Regardez la carte du dessus de votre deck : piochez-la ou détruisez-la."
+   },
+   "script": null,
+   "view": {},
+   "verified": true
+  },
+  {
+   "id": "armee_privee",
+   "name": "Armée privée",
+   "kind": "rune",
+   "rune_type": [
+    "combat"
+   ],
+   "copies": 2,
+   "effects": {
+    "play": [
+     {
+      "op": "pay_then",
+      "optional": true,
+      "cost": [
+       {
+        "op": "pay",
+        "res": "hextech",
+        "n": 2
+       }
+      ],
+      "then": [
+       {
+        "op": "gain",
+        "res": "sword",
+        "n": 5
+       }
+      ]
+     }
+    ]
+   },
+   "text_fr": {
+    "play": "Payez 2 Hextech → +5 Gants de Vi."
+   },
+   "script": null,
+   "view": {},
+   "verified": true
+  },
+  {
+   "id": "mobilisation_rapide",
+   "name": "Mobilisation rapide",
+   "kind": "rune",
+   "rune_type": [
+    "plot"
+   ],
+   "copies": 1,
+   "effects": {
+    "play": [
+     {
+      "op": "deploy",
+      "max": "any",
+      "from": "garrison"
+     }
+    ]
+   },
+   "text_fr": {
+    "play": "Déployez autant de troupes de votre poste de garde que vous voulez dans le Conflit."
+   },
+   "script": null,
+   "view": {},
+   "verified": true
+  },
+  {
+   "id": "mission_recrutement",
+   "name": "Mission de recrutement",
+   "kind": "rune",
+   "rune_type": [
+    "plot"
+   ],
+   "copies": 1,
+   "effects": {
+    "play": [
+     {
+      "op": "custom",
+      "id": "reputation_on_reveal",
+      "params": {
+       "n": 1
+      },
+      "text_fr": "+1 Réputation pendant votre tour Révélation de cette manche"
+     },
+     {
+      "op": "custom",
+      "id": "acquire_to_deck_top",
+      "params": {},
+      "text_fr": "vous pouvez poser sur votre deck les cartes que vous acquérez"
+     }
+    ]
+   },
+   "text_fr": {
+    "play": "+1 Réputation pendant votre tour Révélation de cette manche, vous pouvez poser sur votre deck les cartes que vous acquérez."
+   },
+   "script": null,
+   "view": {},
+   "verified": true
+  },
+  {
+   "id": "recentrage",
+   "name": "Recentrage",
+   "kind": "rune",
+   "rune_type": [
+    "plot"
+   ],
+   "copies": 1,
+   "effects": {
+    "play": [
+     {
+      "op": "custom",
+      "id": "shuffle_discard_into_deck",
+      "params": {},
+      "text_fr": "mélangez votre défausse dans votre deck, puis"
+     },
+     {
+      "op": "draw",
+      "n": 1
+     }
+    ]
+   },
+   "text_fr": {
+    "play": "Mélangez votre défausse dans votre deck, puis piochez 1 carte."
+   },
+   "script": null,
+   "view": {},
+   "verified": true
+  },
+  {
+   "id": "renforts",
+   "name": "Renforts",
+   "kind": "rune",
+   "rune_type": [
+    "plot"
+   ],
+   "copies": 1,
+   "effects": {
+    "play": [
+     {
+      "op": "pay_then",
+      "optional": true,
+      "cost": [
+       {
+        "op": "pay",
+        "res": "coin",
+        "n": 3
+       }
+      ],
+      "then": [
+       {
+        "op": "recruit",
+        "n": 3
+       },
+       {
+        "op": "custom",
+        "id": "deploy_recruited_if_reveal",
+        "params": {},
+        "text_fr": "si c'est votre tour Révélation, vous pouvez déployer ces troupes dans le Conflit"
+       }
+      ]
+     }
+    ]
+   },
+   "text_fr": {
+    "play": "Payez 3 Pièces → recrutez 3 troupes, si c'est votre tour Révélation, vous pouvez déployer ces troupes dans le Conflit."
+   },
+   "script": null,
+   "view": {},
+   "verified": true
+  },
+  {
+   "id": "secret_rose_noire",
+   "name": "Secret de la Rose Noire",
+   "kind": "rune",
+   "rune_type": [
+    "plot"
+   ],
+   "copies": 1,
+   "effects": {
+    "play": [
+     {
+      "op": "influence",
+      "faction": "black_rose",
+      "n": 1
+     }
+    ]
+   },
+   "text_fr": {
+    "play": "+1 Influence chez la Rose Noire."
+   },
+   "script": null,
+   "view": {},
+   "verified": true
+  },
+  {
+   "id": "incident_provoque",
+   "name": "Incident provoqué",
+   "kind": "rune",
+   "rune_type": [
+    "combat"
+   ],
+   "copies": 1,
+   "effects": {
+    "play": [
+     {
+      "op": "pay_then",
+      "optional": true,
+      "cost": [
+       {
+        "op": "lose_troop",
+        "n": 3,
+        "from": "conflict"
+       }
+      ],
+      "then": [
+       {
+        "op": "gain",
+        "res": "vp",
+        "n": 1
+       }
+      ]
+     }
+    ]
+   },
+   "text_fr": {
+    "play": "Perdez 3 de vos troupes du Conflit → +1 PV."
+   },
+   "script": null,
+   "view": {},
+   "verified": true
+  },
+  {
+   "id": "reveiller_bete",
+   "name": "Réveiller la Bête",
+   "kind": "rune",
+   "rune_type": [
+    "plot"
+   ],
+   "copies": 1,
+   "effects": {
+    "play": [
+     {
+      "op": "pay_then",
+      "optional": true,
+      "cost": [
+       {
+        "op": "pay",
+        "res": "hextech",
+        "n": 4
+       }
+      ],
+      "then": [
+       {
+        "op": "gain",
+        "res": "vp",
+        "n": 1
+       }
+      ]
+     }
+    ]
+   },
+   "text_fr": {
+    "play": "Payez 4 Hextech → +1 PV."
+   },
+   "script": null,
+   "view": {},
+   "verified": true
+  },
+  {
+   "id": "departage",
+   "name": "Départage",
+   "kind": "rune",
+   "rune_type": [
+    "combat",
+    "endgame"
+   ],
+   "copies": 1,
+   "effects": {
+    "play": [
+     {
+      "op": "choose",
+      "pick": 1,
+      "options": [
+       [
+        {
+         "op": "gain",
+         "res": "sword",
+         "n": 2
+        }
+       ],
+       [
+        {
+         "op": "gain",
+         "res": "hextech",
+         "n": 10
+        }
+       ]
+      ]
+     }
+    ]
+   },
+   "text_fr": {
+    "play": "Combat : +2 Gants de Vi. OU Fin de partie : +10 Hextech."
+   },
+   "script": null,
+   "view": {},
+   "verified": true,
+   "note": "Combat : +2 Gants de Vi. Fin de partie : +10 Hextech (sert au départage)."
+  },
+  {
+   "id": "a_la_victoire",
+   "name": "À la victoire !",
+   "kind": "rune",
+   "rune_type": [
+    "combat"
+   ],
+   "copies": 1,
+   "effects": {
+    "play": [
+     {
+      "op": "gain",
+      "res": "hextech",
+      "n": 3
+     }
+    ]
+   },
+   "text_fr": {
+    "play": "Lorsque vous remportez un Conflit : +3 Hextech."
+   },
+   "script": null,
+   "view": {},
+   "verified": true,
+   "timing": "on_conflict_won"
+  },
+  {
+   "id": "hexgate_urgence",
+   "name": "Hexgate d'urgence",
+   "kind": "rune",
+   "rune_type": [
+    "plot"
+   ],
+   "copies": 1,
+   "effects": {
+    "play": [
+     {
+      "op": "custom",
+      "id": "recall_agent",
+      "params": {},
+      "text_fr": "Rappelez un de vos Agents"
+     }
+    ]
+   },
+   "text_fr": {
+    "play": "Rappelez un de vos Agents."
+   },
+   "script": null,
+   "view": {},
+   "verified": true
+  },
+  {
+   "id": "shimmer_pur",
+   "name": "Shimmer pur",
+   "kind": "rune",
+   "rune_type": [
+    "plot"
+   ],
+   "copies": 1,
+   "effects": {
+    "play": [
+     {
+      "op": "pay_then",
+      "optional": true,
+      "cost": [
+       {
+        "op": "pay",
+        "res": "shimmer",
+        "n": 1
+       },
+       {
+        "op": "pay",
+        "res": "hextech",
+        "n": 1
+       }
+      ],
+      "then": [
+       {
+        "op": "draw",
+        "n": 3
+       }
+      ]
+     }
+    ]
+   },
+   "text_fr": {
+    "play": "Payez 1 Shimmer et 1 Hextech → piochez 3 cartes."
+   },
+   "script": null,
+   "view": {},
+   "verified": true
+  },
+  {
+   "id": "syndicat_shimmer",
+   "name": "Syndicat des marchands de Shimmer",
+   "kind": "rune",
+   "rune_type": [
+    "plot"
+   ],
+   "copies": 1,
+   "effects": {
+    "play": [
+     {
+      "op": "gain",
+      "res": "shimmer",
+      "n": 1
+     }
+    ]
+   },
+   "text_fr": {
+    "play": "+1 Shimmer."
+   },
+   "script": null,
+   "view": {},
+   "verified": true
+  },
+  {
+   "id": "aubaine",
+   "name": "Aubaine",
+   "kind": "rune",
+   "rune_type": [
+    "plot"
+   ],
+   "copies": 1,
+   "effects": {
+    "play": [
+     {
+      "op": "gain",
+      "res": "coin",
+      "n": 2
+     }
+    ]
+   },
+   "text_fr": {
+    "play": "+2 Pièces."
+   },
+   "script": null,
+   "view": {},
+   "verified": true
+  }
+ ],
+ "conflicts": [
+  {
+   "id": "rixe_ruelles_1",
+   "name": "Rixe dans les ruelles I",
+   "kind": "conflict",
+   "level": 1,
+   "copies": 1,
+   "rewards": [
+    [
+     {
+      "op": "influence",
+      "faction": "any",
+      "n": 1
+     },
+     {
+      "op": "gain",
+      "res": "coin",
+      "n": 2
+     }
+    ],
+    [
+     {
+      "op": "gain",
+      "res": "coin",
+      "n": 3
+     }
+    ],
+    [
+     {
+      "op": "gain",
+      "res": "coin",
+      "n": 2
+     }
+    ]
+   ],
+   "text_fr": [
+    "+1 Influence chez la Faction de votre choix, +2 Pièces",
+    "+3 Pièces",
+    "+2 Pièces"
+   ],
+   "view": {},
+   "verified": true
+  },
+  {
+   "id": "rixe_ruelles_2",
+   "name": "Rixe dans les ruelles II",
+   "kind": "conflict",
+   "level": 1,
+   "copies": 1,
+   "rewards": [
+    [
+     {
+      "op": "influence",
+      "faction": "any",
+      "n": 1
+     },
+     {
+      "op": "gain",
+      "res": "hextech",
+      "n": 1
+     }
+    ],
+    [
+     {
+      "op": "gain",
+      "res": "hextech",
+      "n": 2
+     }
+    ],
+    [
+     {
+      "op": "gain",
+      "res": "hextech",
+      "n": 1
+     }
+    ]
+   ],
+   "text_fr": [
+    "+1 Influence chez la Faction de votre choix, +1 Hextech",
+    "+2 Hextech",
+    "+1 Hextech"
+   ],
+   "view": {},
+   "verified": true
+  },
+  {
+   "id": "rixe_ruelles_3",
+   "name": "Rixe dans les ruelles III",
+   "kind": "conflict",
+   "level": 1,
+   "copies": 1,
+   "rewards": [
+    [
+     {
+      "op": "gain",
+      "res": "vp",
+      "n": 1
+     }
+    ],
+    [
+     {
+      "op": "gain",
+      "res": "shimmer",
+      "n": 1
+     }
+    ],
+    [
+     {
+      "op": "gain",
+      "res": "hextech",
+      "n": 1
+     }
+    ]
+   ],
+   "text_fr": [
+    "+1 PV",
+    "+1 Shimmer",
+    "+1 Hextech"
+   ],
+   "view": {},
+   "verified": true
+  },
+  {
+   "id": "rixe_ruelles_4",
+   "name": "Rixe dans les ruelles IV",
+   "kind": "conflict",
+   "level": 1,
+   "copies": 1,
+   "rewards": [
+    [
+     {
+      "op": "gain",
+      "res": "vp",
+      "n": 1
+     }
+    ],
+    [
+     {
+      "op": "draw_rune",
+      "n": 1
+     },
+     {
+      "op": "gain",
+      "res": "coin",
+      "n": 2
+     }
+    ],
+    [
+     {
+      "op": "gain",
+      "res": "coin",
+      "n": 2
+     }
+    ]
+   ],
+   "text_fr": [
+    "+1 PV",
+    "Piochez 1 Rune, +2 Pièces",
+    "+2 Pièces"
+   ],
+   "view": {},
+   "verified": true
+  },
+  {
+   "id": "coups_bas",
+   "name": "Coups bas",
+   "kind": "conflict",
+   "level": 2,
+   "copies": 1,
+   "rewards": [
+    [
+     {
+      "op": "influence",
+      "faction": "any",
+      "n": 1
+     },
+     {
+      "op": "draw_rune",
+      "n": 2
+     }
+    ],
+    [
+     {
+      "op": "draw_rune",
+      "n": 1
+     },
+     {
+      "op": "gain",
+      "res": "hextech",
+      "n": 1
+     }
+    ],
+    [
+     {
+      "op": "choose",
+      "pick": 1,
+      "options": [
+       [
+        {
+         "op": "draw_rune",
+         "n": 1
+        }
+       ],
+       [
+        {
+         "op": "gain",
+         "res": "hextech",
+         "n": 1
+        }
+       ]
+      ]
+     }
+    ]
+   ],
+   "text_fr": [
+    "+1 Influence chez la Faction de votre choix, piochez 2 Runes",
+    "Piochez 1 Rune, +1 Hextech",
+    "Au choix : piochez 1 Rune OU +1 Hextech"
+   ],
+   "view": {},
+   "verified": true
+  },
+  {
+   "id": "loi_bas_fonds",
+   "name": "La loi des Bas-Fonds",
+   "kind": "conflict",
+   "level": 2,
+   "copies": 1,
+   "rewards": [
+    [
+     {
+      "op": "gain",
+      "res": "vp",
+      "n": 1
+     },
+     {
+      "op": "gain",
+      "res": "shimmer",
+      "n": 1
+     }
+    ],
+    [
+     {
+      "op": "gain",
+      "res": "shimmer",
+      "n": 1
+     },
+     {
+      "op": "gain",
+      "res": "hextech",
+      "n": 1
+     }
+    ],
+    [
+     {
+      "op": "gain",
+      "res": "hextech",
+      "n": 1
+     }
+    ]
+   ],
+   "text_fr": [
+    "+1 PV, +1 Shimmer",
+    "+1 Shimmer, +1 Hextech",
+    "+1 Hextech"
+   ],
+   "view": {},
+   "verified": true
+  },
+  {
+   "id": "braquage_academie",
+   "name": "Braquage de l'Académie",
+   "kind": "conflict",
+   "level": 2,
+   "copies": 1,
+   "rewards": [
+    [
+     {
+      "op": "gain",
+      "res": "coin",
+      "n": 6
+     }
+    ],
+    [
+     {
+      "op": "gain",
+      "res": "coin",
+      "n": 4
+     }
+    ],
+    [
+     {
+      "op": "gain",
+      "res": "coin",
+      "n": 2
+     }
+    ]
+   ],
+   "text_fr": [
+    "+6 Pièces",
+    "+4 Pièces",
+    "+2 Pièces"
+   ],
+   "view": {},
+   "verified": true
+  },
+  {
+   "id": "machinations",
+   "name": "Machinations",
+   "kind": "conflict",
+   "level": 2,
+   "copies": 1,
+   "rewards": [
+    [
+     {
+      "op": "choose",
+      "pick": 2,
+      "options": [
+       [
+        {
+         "op": "influence",
+         "faction": "noxus",
+         "n": 1
+        }
+       ],
+       [
+        {
+         "op": "influence",
+         "faction": "academy",
+         "n": 1
+        }
+       ],
+       [
+        {
+         "op": "influence",
+         "faction": "black_rose",
+         "n": 1
+        }
+       ],
+       [
+        {
+         "op": "influence",
+         "faction": "chem_barons",
+         "n": 1
+        }
+       ]
+      ]
+     }
+    ],
+    [
+     {
+      "op": "gain",
+      "res": "shimmer",
+      "n": 1
+     },
+     {
+      "op": "gain",
+      "res": "coin",
+      "n": 2
+     }
+    ],
+    [
+     {
+      "op": "gain",
+      "res": "shimmer",
+      "n": 1
+     }
+    ]
+   ],
+   "text_fr": [
+    "Choisissez-en 2 différents : +1 Influence chez Noxus / +1 Influence chez l'Académie hextech / +1 Influence chez la Rose Noire / +1 Influence chez les Barons de la Chimie",
+    "+1 Shimmer, +2 Pièces",
+    "+1 Shimmer"
+   ],
+   "view": {},
+   "verified": true
+  },
+  {
+   "id": "pillage_entrepots",
+   "name": "Pillage des entrepôts",
+   "kind": "conflict",
+   "level": 2,
+   "copies": 1,
+   "rewards": [
+    [
+     {
+      "op": "draw_rune",
+      "n": 1
+     },
+     {
+      "op": "gain",
+      "res": "hextech",
+      "n": 3
+     }
+    ],
+    [
+     {
+      "op": "gain",
+      "res": "hextech",
+      "n": 2
+     }
+    ],
+    [
+     {
+      "op": "gain",
+      "res": "hextech",
+      "n": 1
+     }
+    ]
+   ],
+   "text_fr": [
+    "Piochez 1 Rune, +3 Hextech",
+    "+2 Hextech",
+    "+1 Hextech"
+   ],
+   "view": {},
+   "verified": true
+  },
+  {
+   "id": "securiser_usines",
+   "name": "Sécuriser les Usines chimiques",
+   "kind": "conflict",
+   "level": 2,
+   "copies": 1,
+   "rewards": [
+    [
+     {
+      "op": "gain",
+      "res": "vp",
+      "n": 1
+     },
+     {
+      "op": "control",
+      "space": "usines_chimiques"
+     }
+    ],
+    [
+     {
+      "op": "gain",
+      "res": "shimmer",
+      "n": 2
+     }
+    ],
+    [
+     {
+      "op": "gain",
+      "res": "shimmer",
+      "n": 1
+     }
+    ]
+   ],
+   "text_fr": [
+    "+1 PV, Contrôle des Usines chimiques",
+    "+2 Shimmer",
+    "+1 Shimmer"
+   ],
+   "view": {},
+   "verified": true
+  },
+  {
+   "id": "siege_dernier_arret",
+   "name": "Siège du Dernier Arrêt",
+   "kind": "conflict",
+   "level": 2,
+   "copies": 1,
+   "rewards": [
+    [
+     {
+      "op": "gain",
+      "res": "vp",
+      "n": 1
+     },
+     {
+      "op": "control",
+      "space": "dernier_arret"
+     }
+    ],
+    [
+     {
+      "op": "gain",
+      "res": "coin",
+      "n": 4
+     }
+    ],
+    [
+     {
+      "op": "gain",
+      "res": "coin",
+      "n": 2
+     }
+    ]
+   ],
+   "text_fr": [
+    "+1 PV, Contrôle du Dernier Arrêt",
+    "+4 Pièces",
+    "+2 Pièces"
+   ],
+   "view": {},
+   "verified": true
+  },
+  {
+   "id": "siege_puisards",
+   "name": "Siège des Puisards",
+   "kind": "conflict",
+   "level": 2,
+   "copies": 1,
+   "rewards": [
+    [
+     {
+      "op": "gain",
+      "res": "vp",
+      "n": 1
+     },
+     {
+      "op": "control",
+      "space": "puisards"
+     }
+    ],
+    [
+     {
+      "op": "draw_rune",
+      "n": 1
+     },
+     {
+      "op": "gain",
+      "res": "hextech",
+      "n": 1
+     }
+    ],
+    [
+     {
+      "op": "gain",
+      "res": "hextech",
+      "n": 1
+     }
+    ]
+   ],
+   "text_fr": [
+    "+1 PV, Contrôle des Puisards",
+    "Piochez 1 Rune, +1 Hextech",
+    "+1 Hextech"
+   ],
+   "view": {},
+   "verified": true
+  },
+  {
+   "id": "demeler_chaos",
+   "name": "Démêler le chaos",
+   "kind": "conflict",
+   "level": 2,
+   "copies": 1,
+   "rewards": [
+    [
+     {
+      "op": "custom",
+      "id": "take_mercenary_next_round",
+      "params": {},
+      "text_fr": "prenez le Mercenaire pour la manche suivante"
+     },
+     {
+      "op": "draw_rune",
+      "n": 1
+     },
+     {
+      "op": "gain",
+      "res": "coin",
+      "n": 2
+     }
+    ],
+    [
+     {
+      "op": "draw_rune",
+      "n": 1
+     },
+     {
+      "op": "gain",
+      "res": "coin",
+      "n": 2
+     }
+    ],
+    [
+     {
+      "op": "gain",
+      "res": "coin",
+      "n": 2
+     }
+    ]
+   ],
+   "text_fr": [
+    "Prenez le Mercenaire pour la manche suivante, piochez 1 Rune, +2 Pièces",
+    "Piochez 1 Rune, +2 Pièces",
+    "+2 Pièces"
+   ],
+   "view": {},
+   "verified": true
+  },
+  {
+   "id": "terrible_dessein",
+   "name": "Terrible dessein",
+   "kind": "conflict",
+   "level": 2,
+   "copies": 1,
+   "rewards": [
+    [
+     {
+      "op": "gain",
+      "res": "vp",
+      "n": 1
+     },
+     {
+      "op": "trash",
+      "target": "card",
+      "optional": true
+     }
+    ],
+    [
+     {
+      "op": "gain",
+      "res": "shimmer",
+      "n": 1
+     },
+     {
+      "op": "gain",
+      "res": "hextech",
+      "n": 1
+     }
+    ],
+    [
+     {
+      "op": "gain",
+      "res": "hextech",
+      "n": 1
+     }
+    ]
+   ],
+   "text_fr": [
+    "+1 PV, vous pouvez détruire une carte",
+    "+1 Shimmer, +1 Hextech",
+    "+1 Hextech"
+   ],
+   "view": {},
+   "verified": true
+  },
+  {
+   "id": "assaut_raffinerie",
+   "name": "Assaut de la raffinerie de Shimmer",
+   "kind": "conflict",
+   "level": 3,
+   "copies": 1,
+   "rewards": [
+    [
+     {
+      "op": "gain",
+      "res": "vp",
+      "n": 2
+     },
+     {
+      "op": "control",
+      "space": "dernier_arret"
+     }
+    ],
+    [
+     {
+      "op": "choose",
+      "pick": 2,
+      "options": [
+       [
+        {
+         "op": "draw_rune",
+         "n": 1
+        }
+       ],
+       [
+        {
+         "op": "gain",
+         "res": "hextech",
+         "n": 2
+        }
+       ],
+       [
+        {
+         "op": "gain",
+         "res": "coin",
+         "n": 3
+        }
+       ]
+      ]
+     }
+    ],
+    [
+     {
+      "op": "draw_rune",
+      "n": 1
+     },
+     {
+      "op": "gain",
+      "res": "coin",
+      "n": 2
+     }
+    ]
+   ],
+   "text_fr": [
+    "+2 PV, Contrôle du Dernier Arrêt",
+    "Choisissez-en 2 différents : piochez 1 Rune / +2 Hextech / +3 Pièces",
+    "Piochez 1 Rune, +2 Pièces"
+   ],
+   "view": {},
+   "verified": true
+  },
+  {
+   "id": "chute_sanctuaire",
+   "name": "La Chute du Sanctuaire",
+   "kind": "conflict",
+   "level": 3,
+   "copies": 1,
+   "rewards": [
+    [
+     {
+      "op": "gain",
+      "res": "vp",
+      "n": 2
+     },
+     {
+      "op": "control",
+      "space": "puisards"
+     }
+    ],
+    [
+     {
+      "op": "draw_rune",
+      "n": 1
+     },
+     {
+      "op": "gain",
+      "res": "hextech",
+      "n": 3
+     }
+    ],
+    [
+     {
+      "op": "gain",
+      "res": "hextech",
+      "n": 3
+     }
+    ]
+   ],
+   "text_fr": [
+    "+2 PV, Contrôle des Puisards",
+    "Piochez 1 Rune, +3 Hextech",
+    "+3 Hextech"
+   ],
+   "view": {},
+   "verified": true
+  },
+  {
+   "id": "bataille_piltover",
+   "name": "Bataille de Piltover",
+   "kind": "conflict",
+   "level": 3,
+   "copies": 1,
+   "rewards": [
+    [
+     {
+      "op": "gain",
+      "res": "vp",
+      "n": 2
+     },
+     {
+      "op": "control",
+      "space": "usines_chimiques"
+     }
+    ],
+    [
+     {
+      "op": "gain",
+      "res": "hextech",
+      "n": 5
+     }
+    ],
+    [
+     {
+      "op": "gain",
+      "res": "hextech",
+      "n": 3
+     }
+    ]
+   ],
+   "text_fr": [
+    "+2 PV, Contrôle des Usines chimiques",
+    "+5 Hextech",
+    "+3 Hextech"
+   ],
+   "view": {},
+   "verified": true
+  },
+  {
+   "id": "insurrection_pont",
+   "name": "Insurection du Pont du Progrès",
+   "kind": "conflict",
+   "level": 3,
+   "copies": 1,
+   "rewards": [
+    [
+     {
+      "op": "influence",
+      "faction": "any",
+      "n": 2
+     },
+     {
+      "op": "draw_rune",
+      "n": 1
+     }
+    ],
+    [
+     {
+      "op": "draw_rune",
+      "n": 1
+     },
+     {
+      "op": "gain",
+      "res": "hextech",
+      "n": 3
+     }
+    ],
+    [
+     {
+      "op": "gain",
+      "res": "hextech",
+      "n": 3
+     }
+    ]
+   ],
+   "text_fr": [
+    "+2 Influence chez une seule Faction de votre choix, piochez 1 Rune",
+    "Piochez 1 Rune, +3 Hextech",
+    "+3 Hextech"
+   ],
+   "view": {},
+   "verified": true
+  }
+ ],
+ "deck_setup": {
+  "conflict_deck": {
+   "level_1": 1,
+   "level_2": 5,
+   "level_3": 4,
+   "order_top_to_bottom": [
+    1,
+    2,
+    3
+   ]
+  },
+  "market_size": 5,
+  "hand_size": 5,
+  "starting": {
+   "shimmer": 1,
+   "troops_in_garrison": 3,
+   "agents": 2
+  }
+ }
+}

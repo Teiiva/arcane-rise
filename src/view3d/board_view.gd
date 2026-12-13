@@ -9,7 +9,7 @@ extends Node3D
 ## Options de ligne de commande (après `--`), utiles pour tester et capturer :
 ##   --autoplay              joue au hasard (3 joueurs) au lieu d'attendre des clics
 ##   --capture=<fichier.png> enregistre une image après --wait=<secondes> puis quitte
-##   --view=<ensemble|piltover|zaun|conflit>
+##   --view=<ensemble|piltover|zaun|conflit|table>
 
 const DEBUG_TABLE := "res://scenes/main.tscn"
 
@@ -28,6 +28,8 @@ var _discs: Array = []                  # par joueur : {faction: Node3D}
 var _vp_markers: Array = []
 var _alliance_tokens: Dictionary = {}
 var _mercenary: Node3D
+var _watch: Node3D
+var _market_shown: Array = []
 var _control_shown: Dictionary = {}
 var _blocked_shown: Dictionary = {}
 var _maker_shown: Dictionary = {}
@@ -154,10 +156,13 @@ func _create_tokens() -> void:
 		add_child(tok)
 		tok.global_position = builder.alliance_home(f)
 		_alliance_tokens[f] = tok
+	_watch = Pieces.watch()
+	add_child(_watch)
+	_watch.global_position = builder.watch_pos(game.state.first_player)
 	_mercenary = Pieces.mercenary()
 	add_child(_mercenary)
 	if builder.spaces.has("le_mercenaire"):
-		_mercenary.global_position = (builder.spaces["le_mercenaire"] as SpaceTile).global_position + Vector3(0.75, 0.4, 0.35)
+		_mercenary.global_position = (builder.spaces["le_mercenaire"] as SpaceTile).global_position + Vector3(0.95, 0.12, -0.2)
 
 
 func _on_game_event(name: String, data: Dictionary) -> void:
@@ -180,6 +185,7 @@ func _on_game_event(name: String, data: Dictionary) -> void:
 		"conflict_revealed":
 			var cf: Dictionary = db.conflicts[data.conflict]
 			builder.conflict_label.text = cf.name
+			builder.set_conflict(str(data.conflict))
 		"agent_placed":
 			var tile: SpaceTile = builder.spaces.get(data.space)
 			if tile != null:
@@ -299,7 +305,7 @@ func _sync_tracks() -> void:
 			held[holder] += 1
 		_slide(_alliance_tokens[f], target)
 	if _mercenary != null and builder.spaces.has("le_mercenaire"):
-		var target: Vector3 = (builder.spaces["le_mercenaire"] as SpaceTile).global_position + Vector3(0.75, 0.4, 0.35)
+		var target: Vector3 = (builder.spaces["le_mercenaire"] as SpaceTile).global_position + Vector3(0.95, 0.12, -0.2)
 		if st.mercenary_holder >= 0:
 			target = builder.seat_agent_pos(st.mercenary_holder, 2) + Vector3(0.3, 0, 0)
 		_slide(_mercenary, target)
@@ -307,6 +313,11 @@ func _sync_tracks() -> void:
 
 func _sync_board_marks() -> void:
 	var st := game.state
+	if st.market != _market_shown:
+		_market_shown = st.market.duplicate()
+		builder.set_market(_market_shown)
+	if _watch != null:
+		_slide(_watch, builder.watch_pos(st.first_player))
 	for sid in builder.spaces:
 		var tile: SpaceTile = builder.spaces[sid]
 		var c: int = int(st.control.get(sid, -1))
